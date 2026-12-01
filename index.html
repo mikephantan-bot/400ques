@@ -1,0 +1,2117 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#090d1a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Polymer 12" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/icon.svg" />
+  <title>Polymer Duel & Cờ Tỉ Phú Nhựa — Hoá 12</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 15% 15%, #0f2544 0%, #090d1a 55%, #160c24 100%);
+      color: #f8fafc;
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      overflow-x: hidden;
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .btn-ans { transition: transform 0.08s ease, background-color 0.15s ease, border-color 0.15s ease; touch-action: manipulation; }
+    .btn-ans:active:not(:disabled) { transform: scale(0.98); }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .animate-shake { animation: shake 0.32s ease-in-out; }
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
+    .timer-bar-fill { transition: width 0.08s linear; }
+    sub { font-size: 0.72em; line-height: 0; }
+    .mono-board {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-rows: repeat(5, minmax(76px, 1fr));
+      gap: 6px;
+    }
+    @media (min-width: 640px) {
+      .mono-board { grid-template-rows: repeat(5, minmax(104px, 1fr)); gap: 8px; }
+    }
+    .mono-tile {
+      position: relative;
+      border-radius: 14px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .mono-tile-active {
+      box-shadow: 0 0 0 2.5px #fbbf24, 0 0 22px rgba(251, 191, 36, 0.45);
+      transform: scale(1.03);
+      z-index: 10;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-white">
+  
+  <!-- ==================== INSTALL PWA MODAL (iOS & ANDROID) ==================== -->
+  <div id="installModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass rounded-3xl p-5 sm:p-6 max-w-md w-full shadow-2xl animate-pop">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
+        <h3 class="text-base font-black text-emerald-300">📲 Cài Polymer Arena lên iOS & Android</h3>
+        <button id="btnCloseInstall" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">✕</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-200">
+        <div id="androidInstallBox" class="hidden bg-emerald-500/15 border border-emerald-400/40 rounded-2xl p-3.5 text-center">
+          <p class="mb-2.5 font-semibold text-emerald-200">Thiết bị của bạn hỗ trợ cài đặt trực tiếp 1 chạm!</p>
+          <button id="btnTriggerNativeInstall" type="button" class="w-full py-2.5 rounded-xl bg-emerald-400 text-slate-950 font-extrabold text-sm hover:brightness-110">⬇️ Cài đặt ứng dụng ngay</button>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5">
+          <div class="font-extrabold text-cyan-300 mb-1">🍎 Trên iPhone / iPad (Safari):</div>
+          <ol class="list-decimal pl-4 space-y-1 text-slate-300">
+            <li>Mở link trang web bằng trình duyệt <strong>Safari</strong>.</li>
+            <li>Bấm nút <strong>Chia sẻ (⬆️)</strong> ở thanh dưới cùng.</li>
+            <li>Chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong> → bấm <strong>Thêm</strong>.</li>
+          </ol>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5">
+          <div class="font-extrabold text-emerald-300 mb-1">🤖 Trên Android (Chrome):</div>
+          <ol class="list-decimal pl-4 space-y-1 text-slate-300">
+            <li>Mở link bằng <strong>Google Chrome</strong>.</li>
+            <li>Bấm biểu tượng <strong>⋮ (3 chấm)</strong> ở góc trên phải.</li>
+            <li>Chọn <strong>Cài đặt ứng dụng (Install app)</strong> hoặc <strong>Thêm vào màn hình chính</strong>.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-slate-900 border border-cyan-400/50 text-sm font-semibold text-white shadow-2xl animate-pop max-w-[92vw] text-center"></div>
+
+  <!-- ==================== LIVE CHAT DRAWER (ONLINE MODES) ==================== -->
+  <aside id="chatDrawer" class="hidden fixed inset-y-0 right-0 z-40 w-full max-w-sm bg-slate-950/95 backdrop-blur-xl border-l border-slate-800 shadow-2xl flex flex-col">
+    <div class="flex items-center justify-between px-4 py-3.5 border-b border-slate-800">
+      <div class="flex items-center gap-2">
+        <span class="text-lg">💬</span>
+        <div>
+          <div class="text-sm font-extrabold text-white">Chat phòng đấu</div>
+          <div id="chatRoomMeta" class="text-[11px] text-slate-400">Phòng ------</div>
+        </div>
+      </div>
+      <button id="btnCloseChat" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold">✕ Đóng</button>
+    </div>
+    <div id="chatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-2.5 text-sm"></div>
+    <div class="px-3.5 py-2 border-t border-slate-800/80 flex items-center gap-1.5 overflow-x-auto">
+      <button type="button" class="quick-chat px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 shrink-0" data-msg="🔥 Cố lên!">🔥 Cố lên!</button>
+      <button type="button" class="quick-chat px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 shrink-0" data-msg="⚡ Nhanh quá!">⚡ Nhanh quá!</button>
+      <button type="button" class="quick-chat px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 shrink-0" data-msg="👏 Đỉnh thật!">👏 Đỉnh thật!</button>
+      <button type="button" class="quick-chat px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 shrink-0" data-msg="😂 Suýt nữa!">😂 Suýt nữa!</button>
+    </div>
+    <form id="chatForm" class="p-3 border-t border-slate-800 flex gap-2">
+      <input id="chatInput" type="text" maxlength="200" autocomplete="off" placeholder="Nhập tin nhắn cổ vũ..."
+        class="flex-1 bg-slate-900 border border-slate-700 focus:border-cyan-400 focus:outline-none rounded-xl px-3 py-2 text-sm text-white" />
+      <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-400 hover:brightness-110 text-slate-950 font-extrabold text-sm shrink-0">Gửi</button>
+    </form>
+  </aside>
+
+  <!-- ==================== MONOPOLY QUESTION MODAL ==================== -->
+  <div id="monoModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
+    <div class="glass rounded-3xl p-5 sm:p-6 max-w-2xl w-full shadow-2xl animate-pop my-auto">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <span id="monoModalBadge" class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">Ô 1 • Nhựa số 1</span>
+        <span id="monoModalReward" class="text-xs font-bold text-amber-300">+200 Xu Xanh</span>
+      </div>
+      <h3 id="monoModalTitle" class="text-lg sm:text-xl font-black text-white mb-2">Nhựa số 1 — PET</h3>
+
+      <!-- Collapsible Knowledge Hint -->
+      <details id="monoKnowledgeBox" class="mb-4 bg-slate-900/80 border border-cyan-500/30 rounded-2xl p-3 text-xs sm:text-sm text-slate-200">
+        <summary class="font-bold text-cyan-300 cursor-pointer select-none">📖 Xem nhanh thẻ kiến thức (7 ký hiệu RIC & 3R)</summary>
+        <div id="monoKnowledgeContent" class="mt-2 space-y-1 leading-relaxed text-slate-300"></div>
+      </details>
+
+      <!-- Question Area inside Modal -->
+      <div id="monoQContainer" class="mb-4">
+        <div id="monoQTypeTag" class="text-[11px] font-bold uppercase tracking-wider text-indigo-300 mb-1">Trắc nghiệm</div>
+        <div id="monoQText" class="text-sm sm:text-base font-bold text-white leading-snug mb-3"></div>
+        <div id="monoQInputArea"></div>
+      </div>
+
+      <!-- Feedback Banner -->
+      <div id="monoFeedback" class="hidden rounded-xl p-3.5 border mb-4 text-xs sm:text-sm"></div>
+
+      <div class="flex justify-end gap-2">
+        <button id="btnMonoContinue" type="button" class="hidden px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 text-slate-950 font-extrabold text-sm hover:brightness-110 transition">
+          Tiếp tục đi tiếp →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MONOPOLY HANDBOOK MODAL ==================== -->
+  <div id="handbookModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="glass rounded-3xl p-5 sm:p-6 max-w-3xl w-full max-h-[86vh] flex flex-col shadow-2xl animate-pop">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
+        <h3 class="text-base sm:text-lg font-black text-emerald-300">📖 Sổ Tay 7 Ký Hiệu Nhựa (RIC 1–7) & Nguyên Tắc 3R</h3>
+        <button id="btnCloseHandbook" type="button" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200">✕ Đóng</button>
+      </div>
+      <div id="handbookBody" class="flex-1 overflow-y-auto space-y-3 pr-1 text-xs sm:text-sm"></div>
+    </div>
+  </div>
+
+  <div class="relative z-10 max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-2 mb-5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 via-cyan-500 to-rose-500 flex items-center justify-center shadow-lg shrink-0">
+          <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 20 6.5 20 15.5 12 20 4 15.5 4 6.5 12 2" />
+            <circle cx="12" cy="11" r="2.5" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-xl font-extrabold tracking-tight leading-tight truncate">
+            <span class="bg-gradient-to-r from-emerald-300 via-cyan-200 to-rose-300 bg-clip-text text-transparent">POLYMER ARENA</span>
+            <span class="ml-1 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 align-middle">Hoá 12</span>
+          </h1>
+          <p class="text-[11px] sm:text-xs text-slate-400 font-medium truncate">Cờ Tỉ Phú 1 Người • Solo & Đấu Đội Online</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btnOpenChat" type="button" class="hidden relative glass px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-cyan-200 hover:bg-slate-800/80 transition flex items-center gap-1.5 border-cyan-400/30">
+          <span>💬</span><span class="hidden sm:inline">Chat</span>
+          <span id="chatUnreadBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center">0</span>
+        </button>
+        <button id="btnInstallApp" type="button" class="glass px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-bold text-emerald-300 hover:bg-emerald-500/20 border-emerald-400/30 transition flex items-center gap-1.5">
+          <span>📲</span><span class="hidden sm:inline">Cài App</span>
+        </button>
+        <button id="btnSound" type="button" class="glass px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-200 hover:bg-slate-800/80 transition flex items-center gap-1.5">
+          <span id="soundIcon">🔊</span><span class="hidden sm:inline" id="soundLabel">Âm thanh</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== SCREEN 1: HOME ==================== -->
+    <main id="screenHome" class="flex-1 flex flex-col justify-center gap-5 max-w-4xl w-full mx-auto">
+      <!-- Featured Single-Player Monopoly Card -->
+      <section class="rounded-3xl p-5 sm:p-6 bg-gradient-to-r from-emerald-950/90 via-teal-950/80 to-cyan-950/90 border border-emerald-400/40 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div class="text-center sm:text-left">
+          <div class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-extrabold uppercase tracking-wider mb-2">
+            🎲 Chơi 1 Người • Hoàn thành 1 vòng là thắng
+          </div>
+          <h2 class="text-xl sm:text-2xl font-black text-white mb-1">Cờ Tỉ Phú Nhựa RIC & 3R</h2>
+          <p class="text-xs sm:text-sm text-emerald-100/80 max-w-xl">
+            Tung xúc xắc khám phá 16 ô bàn cờ về 7 ký hiệu nhựa tái chế (1–7) và nguyên tắc 3R, giải câu hỏi Trắc nghiệm, Đúng/Sai & Trả lời ngắn để tích Xu Xanh và về đích!
+          </p>
+        </div>
+        <button id="btnStartMonopoly" type="button"
+          class="shrink-0 w-full sm:w-auto px-6 py-3.5 rounded-2xl font-extrabold text-sm sm:text-base text-slate-950 bg-gradient-to-r from-emerald-400 to-amber-300 hover:brightness-110 transition shadow-lg shadow-emerald-500/25">
+          🎲 Chơi Cờ Tỉ Phú Ngay
+        </button>
+      </section>
+
+      <!-- Online Multiplayer Panel -->
+      <section class="glass rounded-3xl p-5 sm:p-7 shadow-2xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-black text-white">Đấu Online Nhiều Máy</h2>
+            <p class="text-xs sm:text-sm text-slate-400">Hỗ trợ đủ 3 dạng: Trắc nghiệm, Đúng/Sai (4 ý) & Trả lời ngắn • Có Chat & Người xem</p>
+          </div>
+          <input id="inputName" type="text" maxlength="18" placeholder="Nhập tên của bạn..."
+            class="sm:w-56 bg-slate-900/90 border border-slate-700 focus:border-cyan-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-white font-semibold text-sm" />
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Create Room -->
+          <div class="bg-slate-900/60 border border-cyan-500/30 rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+            <div class="space-y-3.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-extrabold text-cyan-300">⚡ Tạo phòng mới</h3>
+                <span id="createPoolCount" class="text-[11px] font-bold text-emerald-300">400 câu khả dụng</span>
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" data-mode="solo" class="mode-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border transition bg-cyan-500/20 border-cyan-400 text-white">⚔️ Solo (1 vs 1)</button>
+                <button type="button" data-mode="team" class="mode-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border transition bg-slate-800/80 border-slate-700 text-slate-300 hover:border-slate-500">👥 Đấu Đội</button>
+              </div>
+
+              <!-- Topics -->
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Chủ đề kiến thức</div>
+                <div class="space-y-1">
+                  <label class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5 cursor-pointer text-xs font-semibold">
+                    <span class="flex items-center gap-2"><input type="checkbox" value="p1" checked class="create-topic-cb accent-cyan-400" /> Phần 1: Chất dẻo & Môi trường</span>
+                  </label>
+                  <label class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5 cursor-pointer text-xs font-semibold">
+                    <span class="flex items-center gap-2"><input type="checkbox" value="p2" checked class="create-topic-cb accent-cyan-400" /> Phần 2: 7 Ký hiệu nhựa RIC (1–7)</span>
+                  </label>
+                  <label class="flex items-center justify-between bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5 cursor-pointer text-xs font-semibold">
+                    <span class="flex items-center gap-2"><input type="checkbox" value="p3" checked class="create-topic-cb accent-cyan-400" /> Phần 3: Tơ, Cao su & Nguyên tắc 3R</span>
+                  </label>
+                </div>
+              </div>
+
+              <!-- Question Types -->
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Dạng câu hỏi</div>
+                <div class="flex flex-wrap gap-1.5">
+                  <label class="inline-flex items-center gap-1.5 bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5 cursor-pointer text-xs font-semibold">
+                    <input type="checkbox" value="mcq" checked class="create-type-cb accent-cyan-400" /> Trắc nghiệm (260)
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5 cursor-pointer text-xs font-semibold">
+                    <input type="checkbox" value="tf" checked class="create-type-cb accent-cyan-400" /> Đúng/Sai (70 • 30s)
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 bg-slate-950/80 border border-slate-800 rounded-lg px-2.5 py-1.5 cursor-pointer text-xs font-semibold">
+                    <input type="checkbox" value="short" checked class="create-type-cb accent-cyan-400" /> Trả lời ngắn (70 • 50s)
+                  </label>
+                </div>
+              </div>
+
+              <!-- Question Count -->
+              <div class="flex items-center justify-between gap-3">
+                <label for="selectQuestionCount" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Số câu mỗi trận:</label>
+                <select id="selectQuestionCount" class="bg-slate-950/90 border border-slate-700 rounded-lg px-3 py-1.5 text-xs sm:text-sm font-bold text-white">
+                  <option value="5">5 câu</option>
+                  <option value="10" selected>10 câu</option>
+                  <option value="15">15 câu</option>
+                  <option value="20">20 câu</option>
+                  <option value="30">30 câu</option>
+                  <option value="50">50 câu</option>
+                </select>
+              </div>
+            </div>
+
+            <button id="btnCreateRoom" type="button"
+              class="mt-4 w-full py-3 rounded-xl font-extrabold text-sm sm:text-base text-slate-950 bg-gradient-to-r from-cyan-400 to-sky-300 hover:brightness-110 transition shadow-lg">
+              Tạo phòng Online
+            </button>
+          </div>
+
+          <!-- Join Room -->
+          <div class="bg-slate-900/60 border border-rose-500/30 rounded-2xl p-4 sm:p-5 flex flex-col justify-between">
+            <div>
+              <h3 class="text-base font-extrabold text-rose-300 mb-1">🎯 Vào phòng có sẵn</h3>
+              <p class="text-xs text-slate-400 mb-4">Nhập mã 6 ký tự để vào phòng Solo hoặc Đấu Đội. Nếu trận đã diễn ra, bạn sẽ tự động vào làm <strong>Người xem</strong>!</p>
+
+              <label for="inputRoomCode" class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Mã phòng</label>
+              <input id="inputRoomCode" type="text" maxlength="6" placeholder="VD: K7M9P2"
+                class="w-full bg-slate-950/90 border border-slate-700 focus:border-rose-400 focus:outline-none rounded-xl px-4 py-3 text-center font-mono text-xl font-black tracking-[0.25em] uppercase text-white mb-4" />
+
+              <label class="flex items-center gap-2.5 bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 cursor-pointer mb-4">
+                <input id="chkJoinAsSpectator" type="checkbox" class="accent-indigo-400 w-4 h-4" />
+                <span class="text-xs sm:text-sm font-semibold text-slate-200">👀 Vào với tư cách Người xem (Khán giả)</span>
+              </label>
+            </div>
+            <button id="btnJoinRoom" type="button"
+              class="w-full py-3 rounded-xl font-extrabold text-sm sm:text-base text-white bg-gradient-to-r from-rose-500 to-pink-500 hover:brightness-110 transition shadow-lg">
+              Vào phòng ngay
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== SCREEN: SINGLE-PLAYER MONOPOLY ==================== -->
+    <main id="screenMonopoly" class="hidden flex-1 flex flex-col gap-3">
+      <!-- Top Monopoly HUD -->
+      <section class="glass rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <button id="btnExitMonopoly" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700">← Trang chủ</button>
+          <div>
+            <div class="text-xs sm:text-sm font-black text-emerald-300">🎲 Cờ Tỉ Phú Nhựa & 3R</div>
+            <div class="text-[11px] text-slate-400">Hoàn thành 1 vòng (vượt qua ô Xuất Phát) để chiến thắng!</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div id="monoHearts" class="px-2.5 py-1.5 rounded-xl bg-rose-500/15 border border-rose-400/30 text-xs sm:text-sm font-black text-rose-300">❤️❤️❤️</div>
+          <div class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-xs sm:text-sm font-black text-amber-300">
+            🪙 <span id="monoCoins">500</span> Xu Xanh
+          </div>
+          <div class="px-3 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-xs sm:text-sm font-bold text-cyan-200">
+            📍 Ô <span id="monoPos">0</span>/16
+          </div>
+          <button id="btnOpenHandbook" type="button" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-xs font-bold text-emerald-200">
+            📖 Sổ tay RIC
+          </button>
+        </div>
+      </section>
+
+      <!-- 5x5 Perimeter Monopoly Board -->
+      <section class="glass rounded-3xl p-2.5 sm:p-4 shadow-2xl">
+        <div id="monoBoard" class="mono-board">
+          <!-- Center Control Hub (rows 2..4, cols 2..4) -->
+          <div id="monoCenter" style="grid-column: 2 / 5; grid-row: 2 / 5;"
+            class="rounded-2xl bg-slate-950/85 border border-slate-800 p-3 sm:p-5 flex flex-col items-center justify-center text-center gap-2.5">
+            <div class="text-[11px] font-extrabold uppercase tracking-widest text-emerald-400">HÀNH TRÌNH XANH</div>
+            <div id="monoDiceFace" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-400 text-slate-950 font-black text-3xl sm:text-4xl flex items-center justify-center shadow-lg">
+              🎲
+            </div>
+            <div id="monoCenterMsg" class="text-xs sm:text-sm font-semibold text-slate-300 max-w-xs">
+              Bấm Tung Xúc Xắc để bắt đầu vòng đi đầu tiên!
+            </div>
+            <button id="btnRollDice" type="button"
+              class="px-6 py-3 rounded-2xl font-extrabold text-sm sm:text-base text-slate-950 bg-gradient-to-r from-emerald-400 via-teal-300 to-amber-300 hover:brightness-110 active:scale-95 transition shadow-xl">
+              🎲 TUNG XÚC XẮC
+            </button>
+            <div class="flex items-center gap-3 text-[11px] text-slate-400 mt-1">
+              <span>✓ Đúng: <strong id="monoCorrectStat" class="text-emerald-300">0</strong></span>
+              <span>•</span>
+              <span>Lượt tung: <strong id="monoTurnsStat" class="text-white">0</strong></span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== SCREEN: MONOPOLY VICTORY ==================== -->
+    <main id="screenMonoWin" class="hidden flex-1 flex flex-col justify-center max-w-2xl w-full mx-auto">
+      <section class="glass rounded-3xl p-6 sm:p-8 text-center shadow-2xl animate-pop">
+        <div class="text-6xl mb-3">🏆</div>
+        <div class="text-xs font-extrabold uppercase tracking-widest text-emerald-300 mb-1">HOÀN THÀNH 1 VÒNG BÀN CỜ!</div>
+        <h2 class="text-2xl sm:text-4xl font-black text-white mb-2" id="monoWinRank">Tỉ Phú Xanh Xuất Sắc!</h2>
+        <p class="text-sm text-slate-300 mb-6" id="monoWinSummary"></p>
+        <div class="grid grid-cols-3 gap-3 mb-6">
+          <div class="bg-slate-900/80 border border-amber-400/30 rounded-2xl p-3">
+            <div class="text-[11px] text-slate-400">Xu Xanh</div>
+            <div id="monoWinCoins" class="text-xl sm:text-2xl font-black text-amber-300">0</div>
+          </div>
+          <div class="bg-slate-900/80 border border-emerald-400/30 rounded-2xl p-3">
+            <div class="text-[11px] text-slate-400">Trả lời đúng</div>
+            <div id="monoWinAcc" class="text-xl sm:text-2xl font-black text-emerald-300">0/0</div>
+          </div>
+          <div class="bg-slate-900/80 border border-cyan-400/30 rounded-2xl p-3">
+            <div class="text-[11px] text-slate-400">Số lượt tung</div>
+            <div id="monoWinTurns" class="text-xl sm:text-2xl font-black text-cyan-300">0</div>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row justify-center gap-3">
+          <button id="btnMonoReplay" type="button" class="px-7 py-3.5 rounded-2xl font-extrabold text-sm sm:text-base text-slate-950 bg-gradient-to-r from-emerald-400 to-cyan-400 hover:brightness-110 transition">🔄 Chơi vòng mới</button>
+          <button id="btnMonoWinHome" type="button" class="px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base glass text-slate-200 hover:bg-slate-800/80 transition">🏠 Về trang chủ</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== SCREEN 2: ONLINE WAITING LOBBY ==================== -->
+    <main id="screenWaiting" class="hidden flex-1 flex flex-col justify-center">
+      <div class="glass rounded-3xl p-5 sm:p-7 shadow-2xl max-w-4xl w-full mx-auto">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-800">
+          <div>
+            <div class="flex flex-wrap items-center gap-2 mb-1.5">
+              <span id="waitModeBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">Đấu Đội</span>
+              <span id="waitConfigBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-200 border border-slate-700">10 câu</span>
+              <span id="waitBalanceBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">Đang chờ...</span>
+            </div>
+            <div class="flex items-center gap-3">
+              <span class="text-xs text-slate-400 font-semibold">Mã phòng:</span>
+              <span id="waitRoomCode" class="font-mono text-2xl sm:text-3xl font-black tracking-[0.22em] text-white">------</span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnCopyCode" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-100 border border-slate-700 transition">📋 Chép mã</button>
+            <button id="btnCopyLink" type="button" class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-xs font-bold text-cyan-200 border border-cyan-400/30 transition">🔗 Link mời</button>
+          </div>
+        </div>
+
+        <!-- Host Live Settings Bar -->
+        <div id="lobbyHostSettings" class="hidden mb-4 bg-slate-900/70 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Chủ đề:</span>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs font-semibold cursor-pointer"><input type="checkbox" value="p1" class="lobby-topic-cb accent-cyan-400" /> Phần 1</label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs font-semibold cursor-pointer"><input type="checkbox" value="p2" class="lobby-topic-cb accent-cyan-400" /> Phần 2 (RIC)</label>
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs font-semibold cursor-pointer"><input type="checkbox" value="p3" class="lobby-topic-cb accent-cyan-400" /> Phần 3 (Tơ, Cao su & 3R)</label>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Dạng câu:</span>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs font-semibold cursor-pointer"><input type="checkbox" value="mcq" class="lobby-type-cb accent-cyan-400" /> Trắc nghiệm</label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs font-semibold cursor-pointer"><input type="checkbox" value="tf" class="lobby-type-cb accent-cyan-400" /> Đúng/Sai</label>
+              <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-xs font-semibold cursor-pointer"><input type="checkbox" value="short" class="lobby-type-cb accent-cyan-400" /> Trả lời ngắn</label>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="lobbyQuestionCount" class="text-[11px] font-bold uppercase text-slate-400">Số câu:</label>
+              <select id="lobbyQuestionCount" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs font-bold text-white">
+                <option value="5">5 câu</option><option value="10">10 câu</option><option value="15">15 câu</option><option value="20">20 câu</option><option value="30">30 câu</option><option value="50">50 câu</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+          <div class="rounded-2xl p-4 bg-cyan-500/10 border border-cyan-400/30 flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex-1 min-w-0">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-cyan-300" id="lblTeam1Sub">Đội 1</div>
+                <div id="team1TitleDisplay" class="text-lg font-black text-white truncate">Đội Xanh</div>
+              </div>
+              <span id="team1CountBadge" class="px-2.5 py-1 rounded-lg bg-cyan-950/80 text-cyan-200 font-mono font-bold text-xs border border-cyan-500/30">0</span>
+            </div>
+            <div id="team1RenameBox" class="hidden flex gap-1.5 mb-3">
+              <input id="inputTeam1Name" type="text" maxlength="20" placeholder="Đổi tên Đội 1..." class="flex-1 bg-slate-950/80 border border-cyan-500/40 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white" />
+              <button id="btnSaveTeam1Name" type="button" class="px-3 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-bold text-xs">Lưu</button>
+            </div>
+            <div id="team1List" class="space-y-2 flex-1 mb-3 min-h-[64px]"></div>
+            <button id="btnJoinTeam1" type="button" class="hidden w-full py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 font-bold text-xs">+ Tham gia bên này</button>
+          </div>
+
+          <div class="rounded-2xl p-4 bg-rose-500/10 border border-rose-400/30 flex flex-col">
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <div class="flex-1 min-w-0">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-rose-300" id="lblTeam2Sub">Đội 2</div>
+                <div id="team2TitleDisplay" class="text-lg font-black text-white truncate">Đội Đỏ</div>
+              </div>
+              <span id="team2CountBadge" class="px-2.5 py-1 rounded-lg bg-rose-950/80 text-rose-200 font-mono font-bold text-xs border border-rose-500/30">0</span>
+            </div>
+            <div id="team2RenameBox" class="hidden flex gap-1.5 mb-3">
+              <input id="inputTeam2Name" type="text" maxlength="20" placeholder="Đổi tên Đội 2..." class="flex-1 bg-slate-950/80 border border-rose-500/40 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white" />
+              <button id="btnSaveTeam2Name" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500 text-white font-bold text-xs">Lưu</button>
+            </div>
+            <div id="team2List" class="space-y-2 flex-1 mb-3 min-h-[64px]"></div>
+            <button id="btnJoinTeam2" type="button" class="hidden w-full py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 font-bold text-xs">+ Tham gia bên này</button>
+          </div>
+        </div>
+
+        <div class="rounded-2xl p-3.5 bg-indigo-500/10 border border-indigo-400/30 mb-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-300">👀 Khán giả xem trực tiếp (<span id="spectatorCountLabel">0</span>)</div>
+            <div class="flex items-center gap-2">
+              <button id="btnBecomeSpectator" type="button" class="hidden px-3 py-1.5 rounded-lg bg-indigo-500/25 hover:bg-indigo-500/40 text-indigo-200 border border-indigo-400/40 text-xs font-bold">👀 Làm người xem</button>
+              <button id="btnBecomePlayer" type="button" class="hidden px-3 py-1.5 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 text-emerald-200 border border-emerald-400/40 text-xs font-bold">🎮 Tham gia thi đấu</button>
+            </div>
+          </div>
+          <div id="spectatorList" class="flex flex-wrap gap-1.5 text-xs text-slate-400">Chưa có khán giả nào</div>
+        </div>
+
+        <div class="text-center space-y-2">
+          <button id="btnStartSession" type="button" disabled
+            class="w-full py-4 rounded-2xl font-extrabold text-base text-slate-950 bg-gradient-to-r from-cyan-400 via-sky-300 to-rose-400 disabled:opacity-40 disabled:cursor-not-allowed hover:brightness-110 transition shadow-xl">
+            🚀 BẮT ĐẦU TRẬN ĐẤU
+          </button>
+          <p id="waitHint" class="text-xs text-slate-400">Đang chờ đủ người chơi...</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== SCREEN 3: TEAM REPRESENTATIVE PICKING ==================== -->
+    <main id="screenPicking" class="hidden flex-1 flex flex-col justify-center">
+      <div class="glass rounded-3xl p-5 sm:p-8 shadow-2xl max-w-4xl w-full mx-auto">
+        <div class="flex items-center justify-between bg-slate-900/80 border border-slate-700/80 rounded-2xl px-4 py-3 mb-6">
+          <div class="text-left">
+            <div id="pickT1Name" class="text-xs sm:text-sm font-extrabold text-cyan-300">Đội Xanh</div>
+            <div id="pickT1Wins" class="text-2xl font-black text-white">0</div>
+          </div>
+          <div class="text-center">
+            <div class="text-[11px] font-bold uppercase tracking-widest text-amber-300">CHỌN ĐẠI DIỆN THI ĐẤU</div>
+            <div id="pickMatchLabel" class="text-sm sm:text-base font-black text-white">Trận 1 / 3</div>
+          </div>
+          <div class="text-right">
+            <div id="pickT2Name" class="text-xs sm:text-sm font-extrabold text-rose-300">Đội Đỏ</div>
+            <div id="pickT2Wins" class="text-2xl font-black text-white">0</div>
+          </div>
+        </div>
+        <p class="text-center text-xs sm:text-sm text-slate-300 mb-5">Đội trưởng mỗi đội (hoặc chủ phòng) chọn <strong>1 thành viên chưa thi đấu</strong> để ra đấu.</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="rounded-2xl p-4 bg-cyan-500/10 border border-cyan-400/30">
+            <div class="flex items-center justify-between mb-3"><span id="pickCol1Title" class="font-extrabold text-cyan-200 text-sm">Đội 1</span><span id="pickCol1Status" class="text-xs font-bold text-amber-300">Đang chọn...</span></div>
+            <div id="pickList1" class="space-y-2"></div>
+          </div>
+          <div class="rounded-2xl p-4 bg-rose-500/10 border border-rose-400/30">
+            <div class="flex items-center justify-between mb-3"><span id="pickCol2Title" class="font-extrabold text-rose-200 text-sm">Đội 2</span><span id="pickCol2Status" class="text-xs font-bold text-amber-300">Đang chọn...</span></div>
+            <div id="pickList2" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== SCREEN 4: ONLINE ARENA (MCQ + TF + SHORT) ==================== -->
+    <main id="screenArena" class="hidden flex-1 flex flex-col gap-4">
+      <div id="countdownOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-4 text-center">
+        <div id="countdownMatchup" class="text-sm sm:text-base font-extrabold text-cyan-300 mb-2">Trận đấu sắp bắt đầu!</div>
+        <div id="countdownNumber" class="text-7xl sm:text-8xl font-black text-white animate-pop">3</div>
+        <div id="countdownRoleHint" class="mt-4 text-xs sm:text-sm text-slate-300"></div>
+      </div>
+
+      <div id="arenaTeamStrip" class="hidden glass rounded-xl px-4 py-2 flex items-center justify-between text-xs font-bold">
+        <span class="text-cyan-300"><span id="stripT1Name">Đội Xanh</span>: <strong id="stripT1Wins" class="text-white text-sm">0</strong></span>
+        <span id="stripMatchProgress" class="text-amber-300 uppercase tracking-wider">Trận 1 / 3</span>
+        <span class="text-rose-300"><span id="stripT2Name">Đội Đỏ</span>: <strong id="stripT2Wins" class="text-white text-sm">0</strong></span>
+      </div>
+
+      <section class="glass rounded-2xl p-3.5 sm:p-4">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="hudP1Score" class="w-11 h-11 rounded-xl bg-cyan-500/20 border border-cyan-400/40 flex items-center justify-center font-black text-2xl text-cyan-300 shrink-0">0</div>
+            <div class="min-w-0">
+              <div id="hudP1Name" class="text-xs sm:text-sm font-bold text-cyan-200 truncate">Người chơi 1</div>
+              <div id="hudP1State" class="text-[11px] text-slate-400">Đang thi đấu</div>
+            </div>
+          </div>
+          <div class="text-center shrink-0 px-2">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Câu <span id="hudQNum" class="text-white text-sm">1</span> / <span id="hudQTotal">10</span></div>
+            <div id="hudTimer" class="font-mono text-lg sm:text-xl font-black text-amber-300 tabular-nums">15.0s</div>
+          </div>
+          <div class="flex items-center gap-2.5 min-w-0 flex-row-reverse text-right">
+            <div id="hudP2Score" class="w-11 h-11 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center font-black text-2xl text-rose-300 shrink-0">0</div>
+            <div class="min-w-0">
+              <div id="hudP2Name" class="text-xs sm:text-sm font-bold text-rose-200 truncate">Người chơi 2</div>
+              <div id="hudP2State" class="text-[11px] text-slate-400">Đang thi đấu</div>
+            </div>
+          </div>
+        </div>
+        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mb-2">
+          <div id="timerBar" class="timer-bar-fill h-full bg-gradient-to-r from-cyan-400 via-amber-300 to-rose-400 rounded-full" style="width: 100%"></div>
+        </div>
+        <div id="roundDots" class="flex gap-1"></div>
+      </section>
+
+      <div id="spectatorBanner" class="hidden rounded-xl px-4 py-2.5 bg-indigo-500/20 border border-indigo-400/40 flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-indigo-200">
+        <span>👀 Bạn đang xem trực tiếp trận đấu (chế độ Khán giả)</span>
+        <span id="arenaSpecCount" class="text-[11px] px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300">1 khán giả</span>
+      </div>
+
+      <section class="glass rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span id="qTypeBadge" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase tracking-wider bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">Trắc nghiệm</span>
+            <span id="qTopicBadge" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">Polymer</span>
+          </div>
+          <span id="myStatusBadge" class="text-xs font-bold text-cyan-300">⚡ Trả lời nhanh!</span>
+        </div>
+        <h3 id="qText" class="text-base sm:text-xl font-bold text-white leading-snug mb-5">Đang tải câu hỏi...</h3>
+
+        <!-- Dynamic Answer Container (renders MCQ, True/False 4 statements, or Short Answer) -->
+        <div id="arenaAnswerContainer"></div>
+
+        <div id="roundBanner" class="hidden mt-5 rounded-2xl p-4 sm:p-5 border animate-pop">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 mb-3 border-b border-white/10">
+            <div id="bannerTitle" class="font-extrabold text-sm sm:text-base"></div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="explainCountdownPill" class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-200 font-mono font-extrabold text-xs">⏱️ Câu tiếp sau: 10s</span>
+              <button id="btnNextHost" type="button" class="hidden px-3.5 py-1.5 rounded-xl bg-white text-slate-950 font-bold text-xs hover:bg-slate-200 transition">Bỏ qua →</button>
+            </div>
+          </div>
+          <div class="bg-slate-950/60 border border-emerald-400/25 rounded-xl p-3.5 mb-3">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300 mb-1">📚 Giải thích kiến thức Hóa học (Hiển thị cho cả người chơi & người xem)</div>
+            <p id="bannerExplain" class="text-xs sm:text-sm text-slate-100 leading-relaxed"></p>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="explainProgressBar" class="timer-bar-fill h-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-amber-300 rounded-full" style="width: 100%"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== SCREEN 5: TEAM MATCH INTERMISSION ==================== -->
+    <main id="screenIntermission" class="hidden flex-1 flex flex-col justify-center">
+      <div class="glass rounded-3xl p-6 sm:p-8 shadow-2xl max-w-3xl w-full mx-auto text-center animate-pop">
+        <div class="text-5xl mb-2">⚔️</div>
+        <div id="interSub" class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-1">KẾT QUẢ TRẬN</div>
+        <h2 id="interWinnerTitle" class="text-2xl sm:text-3xl font-black text-white mb-2">Ghi điểm về cho đội!</h2>
+        <p id="interReason" class="text-sm text-slate-300 mb-6"></p>
+        <div class="grid grid-cols-2 gap-4 mb-6">
+          <div class="rounded-2xl p-4 bg-cyan-500/15 border border-cyan-400/40">
+            <div id="interT1Name" class="text-xs font-bold uppercase text-cyan-300 mb-1">Đội Xanh</div>
+            <div id="interT1Wins" class="text-4xl font-black text-white">1</div>
+            <div class="text-[11px] text-slate-400 mt-1">trận thắng</div>
+          </div>
+          <div class="rounded-2xl p-4 bg-rose-500/15 border border-rose-400/40">
+            <div id="interT2Name" class="text-xs font-bold uppercase text-rose-300 mb-1">Đội Đỏ</div>
+            <div id="interT2Wins" class="text-4xl font-black text-white">0</div>
+            <div class="text-[11px] text-slate-400 mt-1">trận thắng</div>
+          </div>
+        </div>
+        <button id="btnNextPickPhase" type="button" class="hidden w-full py-4 rounded-2xl font-extrabold text-base text-slate-950 bg-gradient-to-r from-cyan-400 to-rose-400 hover:brightness-110 transition shadow-xl">➡️ Chọn đại diện cho trận tiếp theo</button>
+        <p id="interWaitHost" class="text-xs text-slate-400 mt-2">Đang chờ chủ phòng chuyển sang lượt chọn đại diện tiếp theo...</p>
+      </div>
+    </main>
+
+    <!-- ==================== SCREEN 6: ONLINE FINAL RESULTS ==================== -->
+    <main id="screenResult" class="hidden flex-1 flex flex-col gap-5 max-w-4xl w-full mx-auto">
+      <section class="glass rounded-3xl p-6 sm:p-8 text-center shadow-2xl animate-pop">
+        <div class="text-5xl sm:text-6xl mb-3" id="resTrophy">🏆</div>
+        <div class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-1" id="resHeaderLabel">KẾT QUẢ CHUNG CUỘC</div>
+        <h2 class="text-2xl sm:text-4xl font-black text-white mb-2" id="resWinnerTitle">Chiến Thắng!</h2>
+        <p class="text-sm text-slate-300 mb-6" id="resWinnerReason"></p>
+        <div id="resStatsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6 text-left"></div>
+        <div id="resTeamMatchesBox" class="hidden text-left mb-6 bg-slate-900/70 border border-slate-800 rounded-2xl p-4">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">Chi tiết các trận đấu đại diện</h4>
+          <div id="resTeamMatchesList" class="space-y-2"></div>
+        </div>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <button id="btnRematchSolo" type="button" class="hidden w-full sm:w-auto px-7 py-3.5 rounded-2xl font-extrabold text-sm sm:text-base text-slate-950 bg-gradient-to-r from-cyan-400 to-rose-400 hover:brightness-110 transition shadow-lg">🔄 Đấu lại ngay</button>
+          <button id="btnBackRoomLobby" type="button" class="hidden w-full sm:w-auto px-7 py-3.5 rounded-2xl font-extrabold text-sm sm:text-base text-slate-950 bg-gradient-to-r from-cyan-400 to-rose-400 hover:brightness-110 transition shadow-lg">🔄 Về phòng chờ (đổi cài đặt / đấu lại)</button>
+          <button id="btnLeaveHome" type="button" class="w-full sm:w-auto px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base glass text-slate-200 hover:bg-slate-800/80 transition">🏠 Về trang chủ</button>
+        </div>
+      </section>
+
+      <section class="glass rounded-3xl p-5 sm:p-6">
+        <h3 class="text-base sm:text-lg font-extrabold text-white mb-4 flex items-center gap-2"><span>📚</span><span>Ôn tập các câu hỏi trận vừa rồi</span></h3>
+        <div id="reviewList" class="space-y-3"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const socket = io();
+    const LETTERS = ["A", "B", "C", "D"];
+    const STMT_LETTERS = ["a", "b", "c", "d"];
+
+    // ==================== AUDIO ENGINE ====================
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playTone(freq, duration, type = "sine", gainVal = 0.14, delay = 0) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    }
+
+    const sfx = {
+      correct: () => { playTone(523.25, 0.12, "triangle", 0.16, 0); playTone(659.25, 0.14, "triangle", 0.16, 0.08); playTone(783.99, 0.22, "sine", 0.18, 0.16); },
+      wrong: () => { playTone(200, 0.14, "sawtooth", 0.1, 0); playTone(150, 0.2, "sawtooth", 0.1, 0.1); },
+      tick: (final = false) => playTone(final ? 880 : 440, final ? 0.18 : 0.08, "sine", 0.12, 0),
+      step: () => playTone(380, 0.06, "sine", 0.1, 0),
+      victory: () => [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, 0.24, "triangle", 0.16, i * 0.11))
+    };
+
+    // ==================== SHARED GAME DATA (FETCHED FROM SERVER) ====================
+    let GAME_QUESTIONS = [];
+    let KNOWLEDGE_CARDS = [];
+
+    async function loadGameData() {
+      try {
+        const res = await fetch("/api/game-data");
+        const data = await res.json();
+        GAME_QUESTIONS = data.questions || [];
+        KNOWLEDGE_CARDS = data.knowledgeCards || [];
+        updateCreatePoolCount();
+      } catch (e) {
+        console.error("Failed to load /api/game-data", e);
+      }
+    }
+
+    // ==================== APP STATE ====================
+    const appState = {
+      selectedCreateMode: "solo",
+      yourId: null,
+      room: null,
+      totalQuestions: 10,
+      currentQType: "mcq",
+      tfSelection: [null, null, null, null],
+      roundActive: false,
+      locked: false,
+      roundStartClient: 0,
+      roundDurationMs: 15000,
+      maxDurationMs: 15000,
+      timerRaf: null,
+      explainRaf: null,
+      dots: [],
+      chatOpen: false,
+      unreadChat: 0
+    };
+
+    const el = {
+      toast: document.getElementById("toast"),
+      chatDrawer: document.getElementById("chatDrawer"),
+      chatRoomMeta: document.getElementById("chatRoomMeta"),
+      chatMessages: document.getElementById("chatMessages"),
+      chatForm: document.getElementById("chatForm"),
+      chatInput: document.getElementById("chatInput"),
+      btnOpenChat: document.getElementById("btnOpenChat"),
+      btnCloseChat: document.getElementById("btnCloseChat"),
+      chatUnreadBadge: document.getElementById("chatUnreadBadge"),
+      btnSound: document.getElementById("btnSound"),
+      soundIcon: document.getElementById("soundIcon"),
+      soundLabel: document.getElementById("soundLabel"),
+      screenHome: document.getElementById("screenHome"),
+      screenMonopoly: document.getElementById("screenMonopoly"),
+      screenMonoWin: document.getElementById("screenMonoWin"),
+      screenWaiting: document.getElementById("screenWaiting"),
+      screenPicking: document.getElementById("screenPicking"),
+      screenArena: document.getElementById("screenArena"),
+      screenIntermission: document.getElementById("screenIntermission"),
+      screenResult: document.getElementById("screenResult"),
+      btnStartMonopoly: document.getElementById("btnStartMonopoly"),
+      btnExitMonopoly: document.getElementById("btnExitMonopoly"),
+      btnOpenHandbook: document.getElementById("btnOpenHandbook"),
+      handbookModal: document.getElementById("handbookModal"),
+      handbookBody: document.getElementById("handbookBody"),
+      btnCloseHandbook: document.getElementById("btnCloseHandbook"),
+      monoBoard: document.getElementById("monoBoard"),
+      monoCoins: document.getElementById("monoCoins"),
+      monoPos: document.getElementById("monoPos"),
+      monoDiceFace: document.getElementById("monoDiceFace"),
+      monoCenterMsg: document.getElementById("monoCenterMsg"),
+      btnRollDice: document.getElementById("btnRollDice"),
+      monoCorrectStat: document.getElementById("monoCorrectStat"),
+      monoTurnsStat: document.getElementById("monoTurnsStat"),
+      monoModal: document.getElementById("monoModal"),
+      monoModalBadge: document.getElementById("monoModalBadge"),
+      monoModalReward: document.getElementById("monoModalReward"),
+      monoModalTitle: document.getElementById("monoModalTitle"),
+      monoKnowledgeBox: document.getElementById("monoKnowledgeBox"),
+      monoKnowledgeContent: document.getElementById("monoKnowledgeContent"),
+      monoQContainer: document.getElementById("monoQContainer"),
+      monoQTypeTag: document.getElementById("monoQTypeTag"),
+      monoQText: document.getElementById("monoQText"),
+      monoQInputArea: document.getElementById("monoQInputArea"),
+      monoFeedback: document.getElementById("monoFeedback"),
+      btnMonoContinue: document.getElementById("btnMonoContinue"),
+      monoWinRank: document.getElementById("monoWinRank"),
+      monoWinSummary: document.getElementById("monoWinSummary"),
+      monoWinCoins: document.getElementById("monoWinCoins"),
+      monoWinAcc: document.getElementById("monoWinAcc"),
+      monoWinTurns: document.getElementById("monoWinTurns"),
+      btnMonoReplay: document.getElementById("btnMonoReplay"),
+      btnMonoWinHome: document.getElementById("btnMonoWinHome"),
+      inputName: document.getElementById("inputName"),
+      createPoolCount: document.getElementById("createPoolCount"),
+      selectQuestionCount: document.getElementById("selectQuestionCount"),
+      inputRoomCode: document.getElementById("inputRoomCode"),
+      chkJoinAsSpectator: document.getElementById("chkJoinAsSpectator"),
+      btnCreateRoom: document.getElementById("btnCreateRoom"),
+      btnJoinRoom: document.getElementById("btnJoinRoom"),
+      waitModeBadge: document.getElementById("waitModeBadge"),
+      waitConfigBadge: document.getElementById("waitConfigBadge"),
+      waitBalanceBadge: document.getElementById("waitBalanceBadge"),
+      waitRoomCode: document.getElementById("waitRoomCode"),
+      btnCopyCode: document.getElementById("btnCopyCode"),
+      btnCopyLink: document.getElementById("btnCopyLink"),
+      lobbyHostSettings: document.getElementById("lobbyHostSettings"),
+      lobbyQuestionCount: document.getElementById("lobbyQuestionCount"),
+      lblTeam1Sub: document.getElementById("lblTeam1Sub"),
+      lblTeam2Sub: document.getElementById("lblTeam2Sub"),
+      team1TitleDisplay: document.getElementById("team1TitleDisplay"),
+      team2TitleDisplay: document.getElementById("team2TitleDisplay"),
+      team1CountBadge: document.getElementById("team1CountBadge"),
+      team2CountBadge: document.getElementById("team2CountBadge"),
+      team1RenameBox: document.getElementById("team1RenameBox"),
+      team2RenameBox: document.getElementById("team2RenameBox"),
+      inputTeam1Name: document.getElementById("inputTeam1Name"),
+      inputTeam2Name: document.getElementById("inputTeam2Name"),
+      btnSaveTeam1Name: document.getElementById("btnSaveTeam1Name"),
+      btnSaveTeam2Name: document.getElementById("btnSaveTeam2Name"),
+      team1List: document.getElementById("team1List"),
+      team2List: document.getElementById("team2List"),
+      btnJoinTeam1: document.getElementById("btnJoinTeam1"),
+      btnJoinTeam2: document.getElementById("btnJoinTeam2"),
+      spectatorCountLabel: document.getElementById("spectatorCountLabel"),
+      spectatorList: document.getElementById("spectatorList"),
+      btnBecomeSpectator: document.getElementById("btnBecomeSpectator"),
+      btnBecomePlayer: document.getElementById("btnBecomePlayer"),
+      btnStartSession: document.getElementById("btnStartSession"),
+      waitHint: document.getElementById("waitHint"),
+      pickT1Name: document.getElementById("pickT1Name"),
+      pickT2Name: document.getElementById("pickT2Name"),
+      pickT1Wins: document.getElementById("pickT1Wins"),
+      pickT2Wins: document.getElementById("pickT2Wins"),
+      pickMatchLabel: document.getElementById("pickMatchLabel"),
+      pickCol1Title: document.getElementById("pickCol1Title"),
+      pickCol2Title: document.getElementById("pickCol2Title"),
+      pickCol1Status: document.getElementById("pickCol1Status"),
+      pickCol2Status: document.getElementById("pickCol2Status"),
+      pickList1: document.getElementById("pickList1"),
+      pickList2: document.getElementById("pickList2"),
+      countdownOverlay: document.getElementById("countdownOverlay"),
+      countdownMatchup: document.getElementById("countdownMatchup"),
+      countdownNumber: document.getElementById("countdownNumber"),
+      countdownRoleHint: document.getElementById("countdownRoleHint"),
+      arenaTeamStrip: document.getElementById("arenaTeamStrip"),
+      stripT1Name: document.getElementById("stripT1Name"),
+      stripT2Name: document.getElementById("stripT2Name"),
+      stripT1Wins: document.getElementById("stripT1Wins"),
+      stripT2Wins: document.getElementById("stripT2Wins"),
+      stripMatchProgress: document.getElementById("stripMatchProgress"),
+      hudP1Score: document.getElementById("hudP1Score"),
+      hudP2Score: document.getElementById("hudP2Score"),
+      hudP1Name: document.getElementById("hudP1Name"),
+      hudP2Name: document.getElementById("hudP2Name"),
+      hudP1State: document.getElementById("hudP1State"),
+      hudP2State: document.getElementById("hudP2State"),
+      hudQNum: document.getElementById("hudQNum"),
+      hudQTotal: document.getElementById("hudQTotal"),
+      hudTimer: document.getElementById("hudTimer"),
+      timerBar: document.getElementById("timerBar"),
+      roundDots: document.getElementById("roundDots"),
+      spectatorBanner: document.getElementById("spectatorBanner"),
+      arenaSpecCount: document.getElementById("arenaSpecCount"),
+      qTypeBadge: document.getElementById("qTypeBadge"),
+      qTopicBadge: document.getElementById("qTopicBadge"),
+      myStatusBadge: document.getElementById("myStatusBadge"),
+      qText: document.getElementById("qText"),
+      arenaAnswerContainer: document.getElementById("arenaAnswerContainer"),
+      roundBanner: document.getElementById("roundBanner"),
+      bannerTitle: document.getElementById("bannerTitle"),
+      bannerExplain: document.getElementById("bannerExplain"),
+      btnNextHost: document.getElementById("btnNextHost"),
+      explainCountdownPill: document.getElementById("explainCountdownPill"),
+      explainProgressBar: document.getElementById("explainProgressBar"),
+      monoHearts: document.getElementById("monoHearts"),
+      btnInstallApp: document.getElementById("btnInstallApp"),
+      installModal: document.getElementById("installModal"),
+      btnCloseInstall: document.getElementById("btnCloseInstall"),
+      androidInstallBox: document.getElementById("androidInstallBox"),
+      btnTriggerNativeInstall: document.getElementById("btnTriggerNativeInstall"),
+      interSub: document.getElementById("interSub"),
+      interWinnerTitle: document.getElementById("interWinnerTitle"),
+      interReason: document.getElementById("interReason"),
+      interT1Name: document.getElementById("interT1Name"),
+      interT2Name: document.getElementById("interT2Name"),
+      interT1Wins: document.getElementById("interT1Wins"),
+      interT2Wins: document.getElementById("interT2Wins"),
+      btnNextPickPhase: document.getElementById("btnNextPickPhase"),
+      interWaitHost: document.getElementById("interWaitHost"),
+      resTrophy: document.getElementById("resTrophy"),
+      resHeaderLabel: document.getElementById("resHeaderLabel"),
+      resWinnerTitle: document.getElementById("resWinnerTitle"),
+      resWinnerReason: document.getElementById("resWinnerReason"),
+      resStatsGrid: document.getElementById("resStatsGrid"),
+      resTeamMatchesBox: document.getElementById("resTeamMatchesBox"),
+      resTeamMatchesList: document.getElementById("resTeamMatchesList"),
+      btnRematchSolo: document.getElementById("btnRematchSolo"),
+      btnBackRoomLobby: document.getElementById("btnBackRoomLobby"),
+      btnLeaveHome: document.getElementById("btnLeaveHome"),
+      reviewList: document.getElementById("reviewList")
+    };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.add("hidden"), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function formatSec(ms) {
+      return ms !== null && ms !== undefined ? (ms / 1000).toFixed(2) + "s" : "--s";
+    }
+
+    function normalizeShort(str) {
+      return String(str || "").trim().toLowerCase().replace(/°c/g, "").replace(/\s+/g, " ").replace(/,/g, ".");
+    }
+
+    function switchScreen(name) {
+      const map = {
+        home: el.screenHome,
+        monopoly: el.screenMonopoly,
+        monoWin: el.screenMonoWin,
+        waiting: el.screenWaiting,
+        picking: el.screenPicking,
+        arena: el.screenArena,
+        intermission: el.screenIntermission,
+        result: el.screenResult
+      };
+      Object.entries(map).forEach(([k, node]) => node.classList.toggle("hidden", k !== name));
+      const inOnlineRoom = ["waiting", "picking", "arena", "intermission", "result"].includes(name);
+      el.btnOpenChat.classList.toggle("hidden", !inOnlineRoom);
+      if (!inOnlineRoom) setChatOpen(false);
+    }
+
+    function stopTimer() {
+      if (appState.timerRaf) { cancelAnimationFrame(appState.timerRaf); appState.timerRaf = null; }
+      if (appState.explainRaf) { cancelAnimationFrame(appState.explainRaf); appState.explainRaf = null; }
+    }
+
+    function startExplainCountdown(durationMs) {
+      if (appState.explainRaf) cancelAnimationFrame(appState.explainRaf);
+      const start = performance.now();
+      const total = durationMs || 10000;
+      function tick() {
+        const elapsed = performance.now() - start;
+        const remaining = Math.max(0, total - elapsed);
+        const sec = Math.ceil(remaining / 1000);
+        el.explainCountdownPill.textContent = sec > 0 ? `⏱️ Câu tiếp sau: ${sec}s` : "⏱️ Đang chuyển câu...";
+        el.explainProgressBar.style.width = ((remaining / total) * 100) + "%";
+        if (remaining > 0) appState.explainRaf = requestAnimationFrame(tick);
+      }
+      appState.explainRaf = requestAnimationFrame(tick);
+    }
+
+    function isMeActiveFighter() {
+      if (!appState.room) return false;
+      const af = appState.room.activeFighters;
+      return af && (af[1] === appState.yourId || af[2] === appState.yourId);
+    }
+
+    function isMeHost() {
+      return Boolean(appState.room && appState.room.hostId === appState.yourId);
+    }
+
+    // ==================== SINGLE-PLAYER MONOPOLY ENGINE ====================
+    // 16 perimeter tiles clockwise on 5x5 grid:
+    // Top row (row 1): col 1..5 -> indices 0,1,2,3,4
+    // Right col (col 5): row 2..5 -> indices 5,6,7,8
+    // Bottom row (row 5): col 4..1 -> indices 9,10,11,12
+    // Left col (col 1): row 4..2 -> indices 13,14,15
+    const MONO_COORDS = [
+      [1,1],[1,2],[1,3],[1,4],[1,5],
+      [2,5],[3,5],[4,5],[5,5],
+      [5,4],[5,3],[5,2],[5,1],
+      [4,1],[3,1],[2,1]
+    ];
+
+    const MONO_TILES = [
+      { idx: 0, icon: "🏁", short: "XUẤT PHÁT", title: "Cổng Xuất Phát / Về Đích", color: "bg-emerald-500/20 border-emerald-400/50", reward: 500, kind: "go" },
+      { idx: 1, icon: "♻️", short: "Số 1 • PET", title: "Nhựa số 1 — PET (PETE)", color: "bg-sky-500/15 border-sky-400/40", reward: 200, kind: "ric", ricCode: 1, qIds: ["mcq-9","mcq-10","mcq-11","short-3","tf-2"] },
+      { idx: 2, icon: "🌱", short: "3R Reduce", title: "Trạm Reduce — Tiết Giảm", color: "bg-teal-500/15 border-teal-400/40", reward: 200, kind: "3r", qIds: ["mcq-27","mcq-28","mcq-29","mcq-30","mcq-31","short-7"], hint: "Reduce (Tiết giảm) là ưu tiên hàng đầu: mang bình nước cá nhân, từ chối hộp xốp & nhựa dùng 1 lần, thay bằng inox/thủy tinh/bã mía." },
+      { idx: 3, icon: "🥛", short: "Số 2 • HDPE", title: "Nhựa số 2 — HDPE", color: "bg-blue-500/15 border-blue-400/40", reward: 250, kind: "ric", ricCode: 2, qIds: ["mcq-12","mcq-13","short-4","mcq-34"] },
+      { idx: 4, icon: "🔥", short: "Kiểm Nhiệt", title: "Trạm Kiểm Tra Nhiệt Độ", color: "bg-amber-500/20 border-amber-400/50", reward: 250, kind: "special", qIds: ["mcq-26","mcq-19","mcq-20"], hint: "Tuyệt đối tránh đựng đồ nóng/dầu mỡ trong nhựa số 1 (PET), số 3 (PVC) và số 6 (PS). Nhựa số 5 (PP) chịu nhiệt tới 130–160°C!" },
+      { idx: 5, icon: "☠️", short: "Số 3 • PVC", title: "Nhựa số 3 — PVC", color: "bg-rose-500/15 border-rose-400/40", reward: 250, kind: "ric", ricCode: 3, qIds: ["mcq-14","mcq-15","mcq-6","tf-4","tf-7"] },
+      { idx: 6, icon: "🎒", short: "Số 4 • LDPE", title: "Nhựa số 4 — LDPE", color: "bg-indigo-500/15 border-indigo-400/40", reward: 200, kind: "ric", ricCode: 4, qIds: ["mcq-16","mcq-17","mcq-5"] },
+      { idx: 7, icon: "🚀", short: "Upcycling", title: "Khí Vận Xanh — Tái Sử Dụng", color: "bg-violet-500/15 border-violet-400/40", reward: 250, kind: "3r", qIds: ["mcq-32","mcq-33","mcq-34","mcq-35"], hint: "Reuse: Chỉ tái sử dụng đựng thực phẩm với nhựa số 2 (HDPE), số 5 (PP). Vỏ chai PET số 1 chỉ nên Upcycling làm chậu cây, ống bút, tên lửa STEM!" },
+      { idx: 8, icon: "🏫", short: "Căng Tin", title: "Căng Tin Xanh — Trạm Nghỉ", color: "bg-emerald-500/20 border-emerald-400/50", reward: 150, kind: "bonus", hint: "Bạn mang bình nước inox cá nhân đi học! Nhận ngay +150 Xu Xanh thưởng tinh thần 3R." },
+      { idx: 9, icon: "🍱", short: "Số 5 • PP", title: "Nhựa số 5 — PP (An Toàn Nhất)", color: "bg-green-500/15 border-green-400/40", reward: 300, kind: "ric", ricCode: 5, qIds: ["mcq-18","mcq-19","mcq-20","short-1","tf-3","tf-6"] },
+      { idx: 10, icon: "🍜", short: "Số 6 • PS", title: "Nhựa số 6 — PS (Hộp Xốp)", color: "bg-orange-500/15 border-orange-400/40", reward: 250, kind: "ric", ricCode: 6, qIds: ["mcq-21","mcq-22","short-2","mcq-40"] },
+      { idx: 11, icon: "⚖️", short: "Đúng / Sai", title: "Thử Thách Đúng / Sai (4 Ý)", color: "bg-fuchsia-500/20 border-fuchsia-400/40", reward: 400, kind: "tf", hint: "Trả lời đúng cả 4 ý a, b, c, d chuẩn đề thi TN THPT để nhận thưởng lớn +400 Xu Xanh!" },
+      { idx: 12, icon: "🗑️", short: "3 Sạch", title: "Trạm Phân Loại & 3 Sạch", color: "bg-cyan-500/20 border-cyan-400/50", reward: 250, kind: "3r", qIds: ["mcq-36","mcq-37","mcq-38","mcq-39","mcq-40"], hint: "Recycle: Phân loại 3 ngăn (Hữu cơ – Tái chế sạch – Còn lại). Trước khi bỏ chai nhựa: Đổ rỗng → Tráng sơ → Ép dẹp!" },
+      { idx: 13, icon: "🔬", short: "Số 7 • PC", title: "Nhựa số 7 — Polycarbonate (PC)", color: "bg-pink-500/15 border-pink-400/40", reward: 250, kind: "ric", ricCode: 7, qIds: ["mcq-23","mcq-24","mcq-25","short-5"] },
+      { idx: 14, icon: "🌽", short: "Nhựa PLA", title: "Nhựa Sinh Học PLA & Bã Mía", color: "bg-lime-500/15 border-lime-400/40", reward: 300, kind: "ric", ricCode: 7, qIds: ["mcq-7","short-6","tf-1","mcq-8"] },
+      { idx: 15, icon: "⚡", short: "Trả Lời Ngắn", title: "Chốt Chặn Về Đích (Trả Lời Ngắn)", color: "bg-yellow-500/20 border-yellow-400/50", reward: 350, kind: "short", hint: "Vượt qua câu hỏi trả lời ngắn ngay trước vạch đích để nhận +350 Xu Xanh!" }
+    ];
+
+    const mono = {
+      pos: 0,
+      coins: 500,
+      hearts: 3,
+      turns: 0,
+      answered: 0,
+      correct: 0,
+      cleared: new Set(),
+      usedQ: new Set(),
+      moving: false,
+      activeTile: null,
+      activeQ: null,
+      tfPick: [null, null, null, null]
+    };
+
+    function renderMonoBoard() {
+      // Remove existing tiles (keep #monoCenter)
+      el.monoBoard.querySelectorAll(".mono-tile").forEach(n => n.remove());
+      MONO_TILES.forEach((t, i) => {
+        const [r, c] = MONO_COORDS[i];
+        const div = document.createElement("div");
+        div.style.gridRow = String(r);
+        div.style.gridColumn = String(c);
+        const isCurrent = mono.pos === i;
+        const isCleared = mono.cleared.has(i);
+        div.className = `mono-tile border ${t.color} ${isCurrent ? "mono-tile-active" : ""}`;
+        div.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-mono font-bold text-slate-400">#${i}</span>
+            ${isCleared ? `<span class="text-[10px] font-black text-emerald-300">✓</span>` : ""}
+          </div>
+          <div class="text-center my-0.5">
+            <div class="text-lg sm:text-2xl leading-none">${t.icon}</div>
+            <div class="text-[10px] sm:text-xs font-extrabold text-white leading-tight mt-1 truncate">${t.short}</div>
+          </div>
+          <div class="h-4 flex items-center justify-center">
+            ${isCurrent ? `<span class="px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 font-black text-[9px] sm:text-[10px] shadow">🧑 BẠN</span>` : `<span class="text-[9px] text-slate-400 font-semibold">+${t.reward}</span>`}
+          </div>
+        `;
+        el.monoBoard.appendChild(div);
+      });
+      el.monoCoins.textContent = String(mono.coins);
+      el.monoHearts.textContent = "❤️".repeat(Math.max(0, mono.hearts)) + "🖤".repeat(Math.max(0, 3 - mono.hearts));
+      el.monoPos.textContent = String(mono.pos);
+      el.monoCorrectStat.textContent = `${mono.correct}/${mono.answered}`;
+      el.monoTurnsStat.textContent = String(mono.turns);
+    }
+
+    function startMonopolyGame() {
+      ensureAudio();
+      mono.pos = 0;
+      mono.coins = 500;
+      mono.hearts = 3;
+      mono.turns = 0;
+      mono.answered = 0;
+      mono.correct = 0;
+      mono.cleared.clear();
+      mono.usedQ.clear();
+      mono.moving = false;
+      el.monoDiceFace.textContent = "🎲";
+      el.monoCenterMsg.textContent = "Bấm Tung Xúc Xắc để bắt đầu hành trình 1 vòng quanh bàn cờ!";
+      el.btnRollDice.disabled = false;
+      renderMonoBoard();
+      switchScreen("monopoly");
+    }
+
+    function pickMonoQuestionForTile(tile) {
+      let pool = [];
+      if (tile.kind === "tf") {
+        pool = GAME_QUESTIONS.filter(q => q.type === "tf");
+      } else if (tile.kind === "short") {
+        pool = GAME_QUESTIONS.filter(q => q.type === "short");
+      } else if (tile.qIds && tile.qIds.length) {
+        pool = GAME_QUESTIONS.filter(q => tile.qIds.includes(q.id));
+      }
+      if (!pool.length) pool = GAME_QUESTIONS;
+      const fresh = pool.filter(q => !mono.usedQ.has(q.id));
+      const source = fresh.length ? fresh : pool;
+      const chosen = source[Math.floor(Math.random() * source.length)];
+      mono.usedQ.add(chosen.id);
+      return chosen;
+    }
+
+    function rollMonoDice() {
+      if (mono.moving) return;
+      ensureAudio();
+      mono.moving = true;
+      el.btnRollDice.disabled = true;
+      mono.turns += 1;
+
+      const diceIcons = ["⚀","⚁","⚂","⚃","⚄","⚅"];
+      let ticks = 0;
+      const anim = setInterval(() => {
+        const rnd = Math.floor(Math.random() * 6);
+        el.monoDiceFace.textContent = diceIcons[rnd];
+        sfx.tick(false);
+        ticks += 1;
+        if (ticks >= 8) {
+          clearInterval(anim);
+          const roll = Math.floor(Math.random() * 6) + 1;
+          el.monoDiceFace.textContent = diceIcons[roll - 1];
+          el.monoCenterMsg.textContent = `Bạn tung được ${roll} điểm! Đang di chuyển...`;
+          stepMonoPawn(roll);
+        }
+      }, 75);
+    }
+
+    function stepMonoPawn(stepsLeft) {
+      let steps = stepsLeft;
+      const timer = setInterval(() => {
+        mono.pos += 1;
+        sfx.step();
+        if (mono.pos >= MONO_TILES.length) {
+          // Completed 1 full lap -> VICTORY!
+          mono.pos = 0;
+          clearInterval(timer);
+          renderMonoBoard();
+          setTimeout(() => showMonoVictory(), 450);
+          return;
+        }
+        renderMonoBoard();
+        steps -= 1;
+        if (steps <= 0) {
+          clearInterval(timer);
+          openMonoTileModal(MONO_TILES[mono.pos]);
+        }
+      }, 240);
+    }
+
+    function openMonoTileModal(tile) {
+      mono.activeTile = tile;
+      el.monoModalBadge.textContent = `Ô ${tile.idx} • ${tile.short}`;
+      el.monoModalReward.textContent = `+${tile.reward} Xu Xanh`;
+      el.monoModalTitle.textContent = `${tile.icon} ${tile.title}`;
+      el.monoFeedback.classList.add("hidden");
+      el.btnMonoContinue.classList.add("hidden");
+      el.monoKnowledgeBox.open = false;
+
+      // Populate Knowledge Card from user's Doc
+      if (tile.ricCode) {
+        const card = KNOWLEDGE_CARDS.find(k => k.code === tile.ricCode);
+        if (card) {
+          el.monoKnowledgeContent.innerHTML = `
+            <div><strong class="text-white">Tên hóa học:</strong> ${card.name}</div>
+            <div><strong class="text-white">Đặc tính:</strong> ${card.props}</div>
+            <div><strong class="text-white">Ứng dụng:</strong> ${card.uses}</div>
+            <div class="text-amber-200"><strong class="text-amber-300">An toàn & Khuyến cáo:</strong> ${card.safety}</div>
+          `;
+        }
+      } else {
+        el.monoKnowledgeContent.innerHTML = `<div>${tile.hint || "Vận dụng kiến thức 7 ký hiệu nhựa RIC và nguyên tắc 3R để vượt trạm!"}</div>`;
+      }
+
+      if (tile.kind === "bonus") {
+        el.monoQContainer.classList.add("hidden");
+        mono.coins += tile.reward;
+        mono.cleared.add(tile.idx);
+        sfx.correct();
+        el.monoFeedback.className = "rounded-xl p-3.5 border mb-4 text-xs sm:text-sm bg-emerald-500/20 border-emerald-400/50 text-emerald-100";
+        el.monoFeedback.innerHTML = `🎉 <strong>Thưởng Căng Tin Xanh (+${tile.reward} Xu Xanh)!</strong> ${tile.hint}`;
+        el.monoFeedback.classList.remove("hidden");
+        el.btnMonoContinue.classList.remove("hidden");
+        el.monoModal.classList.remove("hidden");
+        renderMonoBoard();
+        return;
+      }
+
+      el.monoQContainer.classList.remove("hidden");
+      const q = pickMonoQuestionForTile(tile);
+      mono.activeQ = q;
+      mono.tfPick = [null, null, null, null];
+
+      el.monoQTypeTag.textContent = q.type === "mcq" ? "Trắc nghiệm 4 lựa chọn" : q.type === "tf" ? "Đúng / Sai (chọn đủ 4 ý a, b, c, d)" : "Trả lời ngắn";
+      el.monoQText.innerHTML = q.q;
+      el.monoQInputArea.innerHTML = "";
+
+      if (q.type === "mcq") {
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-1 gap-2";
+        q.options.forEach((opt, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn-ans w-full text-left p-3 rounded-xl bg-slate-900/85 border border-slate-700 hover:border-emerald-400 hover:bg-emerald-500/15 flex items-start gap-2.5 text-xs sm:text-sm font-semibold text-slate-100";
+          btn.innerHTML = `<span class="shrink-0 w-6 h-6 rounded-md bg-slate-800 border border-slate-600 flex items-center justify-center font-extrabold text-xs text-cyan-300">${LETTERS[idx]}</span><span>${opt}</span>`;
+          btn.addEventListener("click", () => evaluateMonoAnswer({ choiceIdx: idx }));
+          grid.appendChild(btn);
+        });
+        el.monoQInputArea.appendChild(grid);
+      } else if (q.type === "tf") {
+        const list = document.createElement("div");
+        list.className = "space-y-2 mb-3";
+        q.statements.forEach((st, idx) => {
+          const row = document.createElement("div");
+          row.className = "flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl p-3";
+          row.innerHTML = `
+            <div class="text-xs sm:text-sm text-slate-100"><strong class="text-cyan-300">${STMT_LETTERS[idx]})</strong> ${st}</div>
+            <div class="flex gap-1.5 shrink-0">
+              <button type="button" data-i="${idx}" data-v="true" class="mono-tf-btn px-3 py-1 rounded-lg text-xs font-bold border bg-slate-800 border-slate-700 text-slate-300">Đúng</button>
+              <button type="button" data-i="${idx}" data-v="false" class="mono-tf-btn px-3 py-1 rounded-lg text-xs font-bold border bg-slate-800 border-slate-700 text-slate-300">Sai</button>
+            </div>
+          `;
+          list.appendChild(row);
+        });
+        el.monoQInputArea.appendChild(list);
+
+        const submitBtn = document.createElement("button");
+        submitBtn.type = "button";
+        submitBtn.className = "w-full py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-sm hover:brightness-110";
+        submitBtn.textContent = "✓ Gửi đáp án (4 ý)";
+        submitBtn.addEventListener("click", () => {
+          if (mono.tfPick.some(v => v === null)) {
+            showToast("Hãy chọn Đúng hoặc Sai cho cả 4 ý a, b, c, d!");
+            return;
+          }
+          evaluateMonoAnswer({ tfAnswers: mono.tfPick });
+        });
+        el.monoQInputArea.appendChild(submitBtn);
+
+        el.monoQInputArea.querySelectorAll(".mono-tf-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.dataset.i);
+            const val = btn.dataset.v === "true";
+            mono.tfPick[idx] = val;
+            el.monoQInputArea.querySelectorAll(`.mono-tf-btn[data-i="${idx}"]`).forEach(b => {
+              const active = (b.dataset.v === "true") === val;
+              b.className = active
+                ? `mono-tf-btn px-3 py-1 rounded-lg text-xs font-bold border ${val ? "bg-emerald-500/30 border-emerald-400 text-emerald-200" : "bg-rose-500/30 border-rose-400 text-rose-200"}`
+                : "mono-tf-btn px-3 py-1 rounded-lg text-xs font-bold border bg-slate-800 border-slate-700 text-slate-300";
+            });
+          });
+        });
+      } else if (q.type === "short") {
+        const form = document.createElement("form");
+        form.className = "flex gap-2";
+        form.innerHTML = `
+          <input id="monoShortInput" type="text" autocomplete="off" placeholder="Nhập câu trả lời ngắn..." class="flex-1 bg-slate-900 border border-slate-700 focus:border-cyan-400 focus:outline-none rounded-xl px-3.5 py-2.5 text-sm font-bold text-white" />
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-extrabold text-sm hover:brightness-110">Gửi</button>
+        `;
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          const val = document.getElementById("monoShortInput").value;
+          if (!val.trim()) return;
+          evaluateMonoAnswer({ textAnswer: val });
+        });
+        el.monoQInputArea.appendChild(form);
+      }
+
+      el.monoModal.classList.remove("hidden");
+    }
+
+    function evaluateMonoAnswer(ans) {
+      const q = mono.activeQ;
+      const tile = mono.activeTile;
+      if (!q || !tile) return;
+
+      el.monoQInputArea.querySelectorAll("button, input").forEach(n => { n.disabled = true; });
+      mono.answered += 1;
+
+      let ok = false;
+      if (q.type === "mcq") ok = ans.choiceIdx === q.answer;
+      else if (q.type === "tf") ok = ans.tfAnswers.every((v, i) => v === q.answers[i]);
+      else if (q.type === "short") {
+        const norm = normalizeShort(ans.textAnswer);
+        ok = (q.acceptedAnswers || []).map(normalizeShort).includes(norm);
+      }
+
+      if (ok) {
+        mono.correct += 1;
+        mono.coins += tile.reward;
+        mono.cleared.add(tile.idx);
+        sfx.correct();
+        el.monoFeedback.className = "rounded-xl p-3.5 border mb-4 text-xs sm:text-sm bg-emerald-500/20 border-emerald-400/50 text-emerald-100";
+        el.monoFeedback.innerHTML = `✅ <strong>Chính xác! Nhận +${tile.reward} Xu Xanh.</strong><div class="mt-1 text-slate-200">${q.explain}</div>`;
+      } else {
+        const penalty = 100;
+        mono.coins = Math.max(0, mono.coins - penalty);
+        mono.hearts = Math.max(0, mono.hearts - 1);
+        sfx.wrong();
+        let rightStr = q.type === "mcq" ? `${LETTERS[q.answer]}. ${q.options[q.answer]}` : q.type === "tf" ? q.answers.map(b => b ? "Đ" : "S").join(" – ") : q.displayAnswer;
+        el.monoFeedback.className = "rounded-xl p-3.5 border mb-4 text-xs sm:text-sm bg-rose-500/20 border-rose-400/50 text-rose-100";
+        const heartWarn = mono.hearts <= 0 ? `<div class="mt-2 font-black text-rose-300">💔 Bạn đã hết 3 mạng sống! Hãy đọc kỹ lời giải rồi thử lại vòng mới nhé.</div>` : "";
+        el.monoFeedback.innerHTML = `❌ <strong>Chưa đúng! Trừ ${penalty} Xu Xanh & 1 ❤️.</strong><div class="mt-1 text-amber-200">Đáp án đúng: <strong>${rightStr}</strong></div><div class="mt-1 text-slate-200">${q.explain}</div>${heartWarn}`;
+        el.btnMonoContinue.textContent = mono.hearts <= 0 ? "🔄 Chơi lại vòng mới" : "Tiếp tục đi tiếp →";
+      }
+      el.monoFeedback.classList.remove("hidden");
+      el.btnMonoContinue.classList.remove("hidden");
+      renderMonoBoard();
+    }
+
+    function showMonoVictory() {
+      mono.moving = false;
+      sfx.victory();
+      let rank = "Chiến Binh Xanh 3R";
+      if (mono.coins >= 1400) rank = "Tỉ Phú Xanh Hạng Nhất 👑";
+      else if (mono.coins >= 900) rank = "Đại Sứ Nhựa An Toàn 🌟";
+
+      el.monoWinRank.textContent = rank;
+      el.monoWinSummary.textContent = `Bạn đã hoàn thành trọn vẹn 1 vòng bàn cờ Cờ Tỉ Phú Nhựa RIC & 3R với ${mono.coins} Xu Xanh!`;
+      el.monoWinCoins.textContent = String(mono.coins);
+      el.monoWinAcc.textContent = `${mono.correct}/${mono.answered}`;
+      el.monoWinTurns.textContent = String(mono.turns);
+      switchScreen("monoWin");
+      if (typeof confetti === "function") confetti({ particleCount: 120, spread: 80, origin: { y: 0.6 } });
+    }
+
+    function renderHandbook() {
+      el.handbookBody.innerHTML = KNOWLEDGE_CARDS.map(c => `
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-black text-cyan-300">♻️ Số ${c.code} — ${c.short}</span>
+            <span class="text-[11px] text-slate-400">${c.name}</span>
+          </div>
+          <div class="text-slate-300 mb-1"><strong>Ứng dụng:</strong> ${c.uses}</div>
+          <div class="text-amber-200"><strong>Khuyến cáo:</strong> ${c.safety}</div>
+        </div>
+      `).join("") + `
+        <div class="bg-emerald-950/50 border border-emerald-500/30 rounded-2xl p-3.5">
+          <div class="font-black text-emerald-300 mb-1">🌱 Bộ nguyên tắc 3R trong trường học</div>
+          <ul class="list-disc pl-4 space-y-1 text-slate-200">
+            <li><strong>Reduce (Tiết giảm — ưu tiên hàng đầu):</strong> Mang bình nước cá nhân, từ chối hộp xốp số 6 & nhựa dùng 1 lần.</li>
+            <li><strong>Reuse (Tái sử dụng):</strong> Chỉ tái sử dụng đựng thực phẩm với nhựa số 2 (HDPE), số 5 (PP). Chai PET số 1 chỉ dùng Upcycling (chậu cây, tên lửa STEM).</li>
+            <li><strong>Recycle (Tái chế):</strong> Phân loại 3 ngăn tại nguồn; thực hiện "3 sạch" (Đổ rỗng → Tráng sơ → Ép dẹp).</li>
+          </ul>
+        </div>
+      `;
+    }
+
+    // ==================== CHAT UI ====================
+    function setChatOpen(open) {
+      appState.chatOpen = open;
+      el.chatDrawer.classList.toggle("hidden", !open);
+      if (open) {
+        appState.unreadChat = 0;
+        el.chatUnreadBadge.classList.add("hidden");
+        el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+      }
+    }
+
+    function appendChatMessage(msg) {
+      const wrap = document.createElement("div");
+      if (msg.system) {
+        wrap.className = "text-center text-[11px] text-slate-400 italic py-0.5";
+        wrap.textContent = `${msg.time} • ${msg.text}`;
+      } else {
+        const isMe = msg.senderId === appState.yourId;
+        let roleBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-500/20 text-indigo-300">👀 Xem</span>`;
+        if (msg.senderRole === "player" && msg.senderTeam === 1) roleBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-cyan-500/20 text-cyan-300">Đội 1</span>`;
+        else if (msg.senderRole === "player" && msg.senderTeam === 2) roleBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/20 text-rose-300">Đội 2</span>`;
+        wrap.className = isMe ? "bg-cyan-500/15 border border-cyan-500/30 rounded-xl px-3 py-2 ml-6" : "bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 mr-6";
+        wrap.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-0.5">
+            <div class="flex items-center gap-1.5 min-w-0"><span class="text-xs font-extrabold text-white truncate">${escapeHtml(msg.senderName)}</span>${roleBadge}</div>
+            <span class="text-[10px] text-slate-500 shrink-0">${msg.time}</span>
+          </div>
+          <div class="text-xs sm:text-sm text-slate-200 break-words">${escapeHtml(msg.text)}</div>
+        `;
+      }
+      el.chatMessages.appendChild(wrap);
+      el.chatMessages.scrollTop = el.chatMessages.scrollHeight;
+      if (!appState.chatOpen && !msg.system && msg.senderId !== appState.yourId) {
+        appState.unreadChat += 1;
+        el.chatUnreadBadge.textContent = appState.unreadChat > 9 ? "9+" : String(appState.unreadChat);
+        el.chatUnreadBadge.classList.remove("hidden");
+      }
+    }
+
+    // ==================== CREATE POOL COUNTER ====================
+    function updateCreatePoolCount() {
+      const topics = new Set([...document.querySelectorAll(".create-topic-cb:checked")].map(c => c.value));
+      const types = new Set([...document.querySelectorAll(".create-type-cb:checked")].map(c => c.value));
+      const count = GAME_QUESTIONS.filter(q => topics.has(q.topic) && types.has(q.type)).length;
+      el.createPoolCount.textContent = `${count} câu khả dụng`;
+    }
+
+    document.querySelectorAll(".create-topic-cb, .create-type-cb").forEach(cb => {
+      cb.addEventListener("change", () => {
+        const cls = cb.classList.contains("create-topic-cb") ? ".create-topic-cb" : ".create-type-cb";
+        if (!document.querySelectorAll(cls + ":checked").length) {
+          cb.checked = true;
+          showToast("Phải chọn ít nhất 1 mục!");
+        }
+        updateCreatePoolCount();
+      });
+    });
+
+    // ==================== ONLINE LOBBY / PICKING / ARENA ====================
+    function renderWaitingRoom(room) {
+      appState.room = room;
+      const isTeam = room.mode === "team";
+      el.waitRoomCode.textContent = room.code;
+      el.chatRoomMeta.textContent = `Phòng ${room.code} • ${isTeam ? "Đấu Đội" : "Solo"}`;
+      el.waitModeBadge.textContent = isTeam ? "👥 Đấu Đội" : "⚔️ Solo 1v1";
+      el.waitConfigBadge.textContent = `${room.questionCount} câu • ${room.topics.length} chủ đề • ${room.questionTypes.length} dạng (${room.availableQuestions} câu gốc)`;
+
+      const activePlayers = room.players.filter(p => p.role === "player");
+      const spectators = room.players.filter(p => p.role === "spectator");
+      const t1Players = activePlayers.filter(p => p.team === 1);
+      const t2Players = activePlayers.filter(p => p.team === 2);
+      const me = room.players.find(p => p.id === appState.yourId);
+
+      el.lobbyHostSettings.classList.toggle("hidden", !isMeHost());
+      if (isMeHost()) {
+        document.querySelectorAll(".lobby-topic-cb").forEach(cb => { cb.checked = room.topics.includes(cb.value); });
+        document.querySelectorAll(".lobby-type-cb").forEach(cb => { cb.checked = room.questionTypes.includes(cb.value); });
+        const opts = [...el.lobbyQuestionCount.options].map(o => Number(o.value));
+        if (opts.includes(room.questionCount)) el.lobbyQuestionCount.value = String(room.questionCount);
+      }
+
+      el.lblTeam1Sub.textContent = isTeam ? "Đội 1" : "Người chơi 1";
+      el.lblTeam2Sub.textContent = isTeam ? "Đội 2" : "Người chơi 2";
+      el.team1TitleDisplay.textContent = isTeam ? room.teams[1].name : (t1Players[0] ? t1Players[0].name : "Đang chờ...");
+      el.team2TitleDisplay.textContent = isTeam ? room.teams[2].name : (t2Players[0] ? t2Players[0].name : "Đang chờ...");
+      el.team1CountBadge.textContent = `${t1Players.length}`;
+      el.team2CountBadge.textContent = `${t2Players.length}`;
+
+      const isCap1 = isTeam && room.teams[1].captainId === appState.yourId;
+      const isCap2 = isTeam && room.teams[2].captainId === appState.yourId;
+      el.team1RenameBox.classList.toggle("hidden", !isCap1);
+      el.team2RenameBox.classList.toggle("hidden", !isCap2);
+      if (isCap1 && document.activeElement !== el.inputTeam1Name) el.inputTeam1Name.value = room.teams[1].name;
+      if (isCap2 && document.activeElement !== el.inputTeam2Name) el.inputTeam2Name.value = room.teams[2].name;
+
+      const renderList = (container, list, colorCls) => {
+        container.innerHTML = "";
+        if (!list.length) { container.innerHTML = `<div class="text-xs text-slate-500 italic py-2 text-center">Trống</div>`; return; }
+        list.forEach(p => {
+          const badges = [];
+          if (p.id === appState.yourId) badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-white/15 text-white">Bạn</span>`);
+          if (p.isHost) badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-300">Chủ phòng</span>`);
+          if (isTeam && p.isCaptain) badges.push(`<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${colorCls}">Đội trưởng</span>`);
+          const row = document.createElement("div");
+          row.className = "flex items-center justify-between gap-2 bg-slate-900/75 border border-slate-800 rounded-xl px-3 py-2";
+          row.innerHTML = `<span class="text-sm font-bold text-slate-100 truncate">${escapeHtml(p.name)}</span><div class="flex items-center gap-1 shrink-0">${badges.join("")}</div>`;
+          container.appendChild(row);
+        });
+      };
+      renderList(el.team1List, t1Players, "bg-cyan-500/20 text-cyan-300");
+      renderList(el.team2List, t2Players, "bg-rose-500/20 text-rose-300");
+
+      el.btnJoinTeam1.classList.toggle("hidden", !isTeam || (me && me.role === "player" && me.team === 1));
+      el.btnJoinTeam2.classList.toggle("hidden", !isTeam || (me && me.role === "player" && me.team === 2));
+
+      el.spectatorCountLabel.textContent = String(spectators.length);
+      el.spectatorList.innerHTML = spectators.length
+        ? spectators.map(s => `<span class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-indigo-400/30 text-indigo-200 font-semibold">${escapeHtml(s.name)}${s.id === appState.yourId ? " (Bạn)" : ""}${s.isHost ? " 👑" : ""}</span>`).join("")
+        : `<span class="text-slate-500 italic">Chưa có khán giả nào</span>`;
+
+      const amSpec = me && me.role === "spectator";
+      el.btnBecomeSpectator.classList.toggle("hidden", amSpec);
+      el.btnBecomePlayer.classList.toggle("hidden", !amSpec);
+
+      if (room.isBalanced) {
+        el.waitBalanceBadge.textContent = isTeam ? `✓ Cân bằng (${t1Players.length} vs ${t2Players.length})` : "✓ Đủ 2 người thi đấu";
+        el.waitBalanceBadge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30";
+      } else {
+        el.waitBalanceBadge.textContent = isTeam ? `Cần cân bằng (${t1Players.length} vs ${t2Players.length})` : `Đang chờ (${activePlayers.length}/2)`;
+        el.waitBalanceBadge.className = "px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30";
+      }
+
+      if (isMeHost()) {
+        el.btnStartSession.classList.remove("hidden");
+        el.btnStartSession.disabled = !room.isBalanced || room.availableQuestions < 1;
+        el.btnStartSession.textContent = isTeam
+          ? `🚀 BẮT ĐẦU ĐẤU ĐỘI (${t1Players.length} TRẬN • ${room.questionCount} CÂU)`
+          : `🚀 BẮT ĐẦU SOLO (${room.questionCount} CÂU)`;
+        el.waitHint.textContent = room.isBalanced ? "Sẵn sàng bắt đầu!" : (isTeam ? "Hai đội cần cân bằng số người thi đấu." : "Cần đúng 2 người tham gia thi đấu.");
+      } else {
+        el.btnStartSession.classList.add("hidden");
+        el.waitHint.textContent = room.isBalanced ? "Đã sẵn sàng! Đang chờ chủ phòng bắt đầu..." : "Đang chờ đủ người chơi...";
+      }
+    }
+
+    function renderPickingPhase(room) {
+      appState.room = room;
+      el.pickT1Name.textContent = room.teams[1].name;
+      el.pickT2Name.textContent = room.teams[2].name;
+      el.pickT1Wins.textContent = String(room.teams[1].wins);
+      el.pickT2Wins.textContent = String(room.teams[2].wins);
+      el.pickMatchLabel.textContent = `Trận ${room.currentMatchNumber} / ${room.totalMatches} (${room.questionCount} câu)`;
+      el.pickCol1Title.textContent = room.teams[1].name;
+      el.pickCol2Title.textContent = room.teams[2].name;
+
+      const renderCol = (teamNum, container, statusEl) => {
+        const pickedId = room.picks[teamNum];
+        const pickedPlayer = room.players.find(p => p.id === pickedId);
+        statusEl.textContent = pickedPlayer ? `✓ Đã cử: ${pickedPlayer.name}` : "Đang chọn...";
+        statusEl.className = pickedPlayer ? "text-xs font-bold text-emerald-300" : "text-xs font-bold text-amber-300";
+        const canPick = room.teams[teamNum].captainId === appState.yourId || isMeHost();
+        const members = room.players.filter(p => p.role === "player" && p.team === teamNum);
+        container.innerHTML = "";
+        members.forEach(p => {
+          const isPicked = pickedId === p.id;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.disabled = p.hasPlayed || !canPick;
+          let cls = "w-full flex items-center justify-between gap-2 px-3.5 py-3 rounded-xl border text-left transition ";
+          if (p.hasPlayed) cls += "bg-slate-900/40 border-slate-800 text-slate-500 cursor-not-allowed";
+          else if (isPicked) cls += teamNum === 1 ? "bg-cyan-500/25 border-cyan-400 text-white ring-2 ring-cyan-400/50" : "bg-rose-500/25 border-rose-400 text-white ring-2 ring-rose-400/50";
+          else if (canPick) cls += "bg-slate-900/80 border-slate-700 text-slate-100 hover:border-white/50 cursor-pointer";
+          else cls += "bg-slate-900/60 border-slate-800 text-slate-300 cursor-default";
+          btn.className = cls;
+          const tag = p.hasPlayed ? `<span class="text-[11px] text-slate-500">Đã đấu</span>` : isPicked ? `<span class="text-[11px] font-extrabold text-emerald-300">✓ Đại diện</span>` : canPick ? `<span class="text-[11px] font-bold text-cyan-300">Chọn →</span>` : `<span class="text-[11px] text-slate-500">Chưa đấu</span>`;
+          btn.innerHTML = `<span class="font-bold text-sm truncate">${escapeHtml(p.name)}${p.id === appState.yourId ? " (Bạn)" : ""}</span>${tag}`;
+          if (!p.hasPlayed && canPick) btn.addEventListener("click", () => { ensureAudio(); socket.emit("pick_representative", { roomCode: room.code, targetPlayerId: p.id }); });
+          container.appendChild(btn);
+        });
+      };
+      renderCol(1, el.pickList1, el.pickCol1Status);
+      renderCol(2, el.pickList2, el.pickCol2Status);
+    }
+
+    function updateArenaHud(room) {
+      appState.room = room;
+      const f1 = room.players.find(p => p.id === room.activeFighters[1]);
+      const f2 = room.players.find(p => p.id === room.activeFighters[2]);
+      if (room.mode === "team") {
+        el.arenaTeamStrip.classList.remove("hidden");
+        el.stripT1Name.textContent = room.teams[1].name;
+        el.stripT2Name.textContent = room.teams[2].name;
+        el.stripT1Wins.textContent = String(room.teams[1].wins);
+        el.stripT2Wins.textContent = String(room.teams[2].wins);
+        el.stripMatchProgress.textContent = `Trận ${room.currentMatchNumber} / ${room.totalMatches}`;
+      } else el.arenaTeamStrip.classList.add("hidden");
+
+      if (f1) { el.hudP1Name.textContent = f1.name + (f1.id === appState.yourId ? " (Bạn)" : ""); el.hudP1Score.textContent = String(f1.score); }
+      if (f2) { el.hudP2Name.textContent = f2.name + (f2.id === appState.yourId ? " (Bạn)" : ""); el.hudP2Score.textContent = String(f2.score); }
+
+      el.spectatorBanner.classList.toggle("hidden", isMeActiveFighter());
+      el.arenaSpecCount.textContent = `${room.spectatorCount || 0} khán giả`;
+    }
+
+    function renderDots(activeIndex) {
+      const total = appState.totalQuestions || 10;
+      el.roundDots.innerHTML = "";
+      for (let i = 0; i < total; i++) {
+        const dot = document.createElement("div");
+        const val = appState.dots[i];
+        let cls = "flex-1 h-2 rounded-full transition-all ";
+        if (val === 1) cls += "bg-cyan-400";
+        else if (val === 2) cls += "bg-rose-400";
+        else if (val === 0) cls += "bg-slate-600";
+        else if (i === activeIndex) cls += "bg-amber-300 animate-pulse";
+        else cls += "bg-slate-800";
+        dot.className = cls;
+        el.roundDots.appendChild(dot);
+      }
+    }
+
+    function startClientTimer(durationMs, maxDurationMs) {
+      stopTimer();
+      appState.roundDurationMs = durationMs;
+      appState.maxDurationMs = maxDurationMs || durationMs;
+      appState.roundStartClient = performance.now();
+      function tick() {
+        if (!appState.roundActive) return;
+        const elapsed = performance.now() - appState.roundStartClient;
+        const remaining = Math.max(0, appState.roundDurationMs - elapsed);
+        el.hudTimer.textContent = (remaining / 1000).toFixed(1) + "s";
+        el.timerBar.style.width = ((remaining / appState.maxDurationMs) * 100) + "%";
+        el.hudTimer.classList.toggle("text-rose-400", remaining <= 4000);
+        el.hudTimer.classList.toggle("text-amber-300", remaining > 4000);
+        if (remaining > 0) appState.timerRaf = requestAnimationFrame(tick);
+      }
+      appState.timerRaf = requestAnimationFrame(tick);
+    }
+
+    function submitOnlineAnswer(payload) {
+      if (!appState.roundActive || appState.locked || !isMeActiveFighter()) return;
+      ensureAudio();
+      socket.emit("submit_answer", { roomCode: appState.room.code, ...payload });
+    }
+
+    function renderReviewList(history) {
+      el.reviewList.innerHTML = "";
+      (history || []).forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "bg-slate-900/70 border border-slate-800 rounded-2xl p-4";
+        let badge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-700 text-slate-300">Không ai ghi điểm</span>`;
+        if (item.winnerTeam === 1) badge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">⚡ ${escapeHtml(item.winnerName)} (${formatSec(item.timeMs)})</span>`;
+        else if (item.winnerTeam === 2) badge = `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-400/30">⚡ ${escapeHtml(item.winnerName)} (${formatSec(item.timeMs)})</span>`;
+
+        let ansText = "";
+        if (item.type === "mcq") ansText = `${LETTERS[item.correctAnswer]}. ${item.correctText}`;
+        else if (item.type === "tf") ansText = (item.correctAnswers || []).map((v, i) => `${STMT_LETTERS[i]}) ${v ? "Đúng" : "Sai"}`).join(" | ");
+        else ansText = item.displayAnswer;
+
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <span class="text-xs font-bold text-slate-400">Câu ${idx + 1} • ${item.topicLabel}</span>
+            ${badge}
+          </div>
+          <div class="text-sm font-bold text-white mb-1.5">${item.q}</div>
+          <div class="text-xs sm:text-sm text-emerald-300 font-semibold mb-1">✓ Đáp án đúng: ${ansText}</div>
+          <div class="text-xs text-slate-400 leading-relaxed">${item.explain}</div>
+        `;
+        el.reviewList.appendChild(card);
+      });
+    }
+
+    // ==================== SOCKET EVENTS ====================
+    socket.on("room_error", ({ message }) => showToast("⚠️ " + message));
+    socket.on("chat_message", (msg) => appendChatMessage(msg));
+
+    socket.on("room_joined", ({ yourId, room, chatHistory, autoSpectatorNotice }) => {
+      appState.yourId = yourId;
+      el.chatMessages.innerHTML = "";
+      (chatHistory || []).forEach(appendChatMessage);
+      renderWaitingRoom(room);
+      switchScreen("waiting");
+      if (autoSpectatorNotice) showToast("👀 " + autoSpectatorNotice);
+    });
+
+    socket.on("room_updated", ({ room }) => {
+      if (room.status === "waiting") renderWaitingRoom(room);
+      else if (room.status === "picking") renderPickingPhase(room);
+      else if (room.status === "playing") updateArenaHud(room);
+    });
+
+    socket.on("back_to_waiting", ({ room }) => {
+      stopTimer(); appState.roundActive = false; el.countdownOverlay.classList.add("hidden");
+      renderWaitingRoom(room); switchScreen("waiting");
+    });
+
+    socket.on("player_left_notice", ({ leftName, room }) => {
+      showToast(`👋 ${leftName} đã rời phòng.`);
+      if (room.status === "waiting") renderWaitingRoom(room);
+      else if (room.status === "picking") renderPickingPhase(room);
+      else if (room.status === "playing") updateArenaHud(room);
+    });
+
+    socket.on("player_disconnected_reset", ({ leftName, room }) => {
+      stopTimer(); appState.roundActive = false; el.countdownOverlay.classList.add("hidden");
+      showToast(`⚠️ ${leftName} vừa thoát giữa trận — phòng đã quay về màn hình chờ.`);
+      renderWaitingRoom(room); switchScreen("waiting");
+    });
+
+    socket.on("picking_phase", ({ room }) => {
+      stopTimer(); el.countdownOverlay.classList.add("hidden");
+      renderPickingPhase(room); switchScreen("picking");
+    });
+
+    socket.on("match_starting", ({ room, totalQuestions }) => {
+      appState.totalQuestions = totalQuestions || room.questionCount || 10;
+      appState.dots = Array(appState.totalQuestions).fill(null);
+      el.hudQTotal.textContent = String(appState.totalQuestions);
+      updateArenaHud(room); renderDots(0); switchScreen("arena");
+
+      const f1 = room.players.find(p => p.id === room.activeFighters[1]);
+      const f2 = room.players.find(p => p.id === room.activeFighters[2]);
+      el.countdownMatchup.textContent = `${f1 ? f1.name : "Đội 1"} ⚔️ ${f2 ? f2.name : "Đội 2"}`;
+      el.countdownRoleHint.textContent = isMeActiveFighter()
+        ? "🔥 Đến lượt bạn thi đấu! Sẵn sàng trả lời thật nhanh!"
+        : "👀 Bạn đang xem trực tiếp — hãy mở 💬 Chat để cổ vũ nhé!";
+      el.countdownOverlay.classList.remove("hidden");
+    });
+
+    socket.on("countdown", ({ value }) => {
+      el.countdownOverlay.classList.remove("hidden");
+      el.countdownNumber.textContent = value > 0 ? String(value) : "ĐẤU!";
+      el.countdownNumber.classList.remove("animate-pop");
+      void el.countdownNumber.offsetWidth;
+      el.countdownNumber.classList.add("animate-pop");
+      sfx.tick(value === 0);
+    });
+
+    socket.on("question_start", (data) => {
+      el.countdownOverlay.classList.add("hidden");
+      appState.roundActive = true;
+      appState.locked = false;
+      appState.currentQType = data.type;
+      appState.tfSelection = [null, null, null, null];
+      appState.totalQuestions = data.total;
+      if (Array.isArray(data.dots)) {
+        appState.dots = Array(data.total).fill(null);
+        data.dots.forEach((v, idx) => { appState.dots[idx] = v; });
+      }
+
+      updateArenaHud(data.room);
+      el.hudQNum.textContent = String(data.index + 1);
+      el.hudQTotal.textContent = String(data.total);
+      el.hudP1State.textContent = "Đang suy nghĩ...";
+      el.hudP2State.textContent = "Đang suy nghĩ...";
+      el.qTopicBadge.textContent = data.topicLabel;
+      el.qTypeBadge.textContent = data.type === "mcq" ? "Trắc nghiệm" : data.type === "tf" ? "Đúng / Sai (4 ý)" : "Trả lời ngắn";
+
+      const amFighter = isMeActiveFighter();
+      el.myStatusBadge.textContent = amFighter ? "⚡ Ai trả lời đúng trước thắng câu này!" : "👀 Chế độ khán giả";
+      el.myStatusBadge.className = amFighter ? "text-xs font-bold text-cyan-300" : "text-xs font-bold text-indigo-300";
+      el.qText.innerHTML = data.q;
+      el.roundBanner.classList.add("hidden");
+      renderDots(data.index);
+
+      el.arenaAnswerContainer.innerHTML = "";
+
+      if (data.type === "mcq") {
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-1 sm:grid-cols-2 gap-3";
+        data.options.forEach((optHtml, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.dataset.idx = String(idx);
+          btn.disabled = !amFighter;
+          btn.className = amFighter
+            ? "btn-ans w-full text-left p-4 rounded-xl bg-slate-900/85 border border-slate-700 hover:border-cyan-400 hover:bg-cyan-500/15 flex items-start gap-3 cursor-pointer"
+            : "w-full text-left p-4 rounded-xl bg-slate-900/60 border border-slate-800 flex items-start gap-3 opacity-85 cursor-default";
+          btn.innerHTML = `
+            <span class="shrink-0 w-8 h-8 rounded-lg bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 flex items-center justify-center font-extrabold text-sm">${LETTERS[idx]}</span>
+            <span class="flex-1 text-sm sm:text-base font-semibold text-slate-100 leading-snug pt-0.5">${optHtml}</span>
+            ${amFighter ? `<span class="hidden sm:inline-flex shrink-0 text-[11px] font-mono text-slate-400 bg-slate-800 px-1.5 py-0.5 rounded border border-slate-700">${idx + 1}</span>` : ""}
+          `;
+          if (amFighter) btn.addEventListener("click", () => submitOnlineAnswer({ choiceIdx: idx }));
+          grid.appendChild(btn);
+        });
+        el.arenaAnswerContainer.appendChild(grid);
+      } else if (data.type === "tf") {
+        const wrap = document.createElement("div");
+        wrap.className = "space-y-2.5";
+        data.statements.forEach((st, idx) => {
+          const row = document.createElement("div");
+          row.dataset.stmtIdx = String(idx);
+          row.className = "flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-slate-900/80 border border-slate-800 rounded-xl p-3.5";
+          row.innerHTML = `
+            <div class="text-sm text-slate-100 leading-snug"><strong class="text-cyan-300">${STMT_LETTERS[idx]})</strong> ${st}</div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" data-i="${idx}" data-v="true" ${amFighter ? "" : "disabled"} class="arena-tf-btn px-3.5 py-1.5 rounded-lg text-xs font-extrabold border bg-slate-800 border-slate-700 text-slate-300">Đúng</button>
+              <button type="button" data-i="${idx}" data-v="false" ${amFighter ? "" : "disabled"} class="arena-tf-btn px-3.5 py-1.5 rounded-lg text-xs font-extrabold border bg-slate-800 border-slate-700 text-slate-300">Sai</button>
+              <span class="tf-reveal-tag hidden px-2 py-1 rounded text-[11px] font-black"></span>
+            </div>
+          `;
+          wrap.appendChild(row);
+        });
+        el.arenaAnswerContainer.appendChild(wrap);
+
+        if (amFighter) {
+          const submitBtn = document.createElement("button");
+          submitBtn.id = "btnSubmitArenaTF";
+          submitBtn.type = "button";
+          submitBtn.className = "mt-4 w-full py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-300 text-slate-950 font-extrabold text-sm sm:text-base hover:brightness-110 transition shadow-lg";
+          submitBtn.textContent = "✓ GỬI ĐÁP ÁN ĐÚNG / SAI (4 Ý)";
+          submitBtn.addEventListener("click", () => {
+            if (appState.tfSelection.some(v => v === null)) {
+              showToast("Hãy chọn Đúng hoặc Sai cho cả 4 ý a, b, c, d!");
+              return;
+            }
+            submitOnlineAnswer({ tfAnswers: appState.tfSelection });
+          });
+          el.arenaAnswerContainer.appendChild(submitBtn);
+
+          el.arenaAnswerContainer.querySelectorAll(".arena-tf-btn").forEach(btn => {
+            btn.addEventListener("click", () => {
+              if (!appState.roundActive || appState.locked) return;
+              const idx = Number(btn.dataset.i);
+              const val = btn.dataset.v === "true";
+              appState.tfSelection[idx] = val;
+              el.arenaAnswerContainer.querySelectorAll(`.arena-tf-btn[data-i="${idx}"]`).forEach(b => {
+                const active = (b.dataset.v === "true") === val;
+                b.className = active
+                  ? `arena-tf-btn px-3.5 py-1.5 rounded-lg text-xs font-extrabold border ${val ? "bg-emerald-500/30 border-emerald-400 text-emerald-200" : "bg-rose-500/30 border-rose-400 text-rose-200"}`
+                  : "arena-tf-btn px-3.5 py-1.5 rounded-lg text-xs font-extrabold border bg-slate-800 border-slate-700 text-slate-300";
+              });
+            });
+          });
+        }
+      } else if (data.type === "short") {
+        if (amFighter) {
+          const form = document.createElement("form");
+          form.className = "flex flex-col sm:flex-row gap-2.5";
+          form.innerHTML = `
+            <input id="arenaShortInput" type="text" autocomplete="off" placeholder="Nhập đáp án ngắn (VD: 5, 70, BPA, Reduce)..."
+              class="flex-1 bg-slate-900 border border-slate-700 focus:border-cyan-400 focus:outline-none rounded-xl px-4 py-3.5 text-base font-bold text-white" />
+            <button type="submit" class="px-7 py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-sky-300 text-slate-950 font-extrabold text-sm sm:text-base hover:brightness-110 transition">✓ Gửi đáp án</button>
+          `;
+          form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const val = document.getElementById("arenaShortInput").value;
+            if (!val.trim()) return;
+            submitOnlineAnswer({ textAnswer: val });
+          });
+          el.arenaAnswerContainer.appendChild(form);
+          setTimeout(() => {
+            const inp = document.getElementById("arenaShortInput");
+            if (inp) inp.focus();
+          }, 60);
+        } else {
+          el.arenaAnswerContainer.innerHTML = `<div class="rounded-xl bg-slate-900/60 border border-slate-800 p-4 text-center text-sm text-slate-400 italic">Hai đại diện đang gõ câu trả lời ngắn...</div>`;
+        }
+      }
+
+      startClientTimer(data.durationMs, data.maxDurationMs);
+    });
+
+    socket.on("player_locked", ({ playerId, team, choiceIdx }) => {
+      if (team === 1) el.hudP1State.textContent = "🔒 Trả lời sai (bị khóa)";
+      if (team === 2) el.hudP2State.textContent = "🔒 Trả lời sai (bị khóa)";
+
+      if (playerId === appState.yourId) {
+        appState.locked = true;
+        sfx.wrong();
+        el.myStatusBadge.textContent = "🔒 Sai rồi! Chờ đối thủ...";
+        el.myStatusBadge.className = "text-xs font-bold text-rose-400";
+        el.arenaAnswerContainer.querySelectorAll("button, input").forEach(n => {
+          n.disabled = true;
+          if (appState.currentQType === "mcq" && Number(n.dataset.idx) === choiceIdx) {
+            n.classList.remove("bg-slate-900/85", "border-slate-700");
+            n.classList.add("bg-rose-500/25", "border-rose-500", "animate-shake");
+          } else {
+            n.classList.add("opacity-50");
+          }
+        });
+      }
+    });
+
+    socket.on("round_result", (data) => {
+      appState.roundActive = false;
+      stopTimer();
+      appState.dots[data.index] = data.winnerTeam;
+      updateArenaHud(data.room);
+      renderDots(data.index);
+
+      if (data.winnerId === appState.yourId) sfx.correct();
+      else if (data.winnerTeam !== 0) sfx.wrong();
+
+      el.arenaAnswerContainer.querySelectorAll("button, input").forEach(n => { n.disabled = true; });
+
+      if (data.type === "mcq") {
+        el.arenaAnswerContainer.querySelectorAll("button[data-idx]").forEach(btn => {
+          const idx = Number(btn.dataset.idx);
+          if (idx === data.correctAnswer) {
+            btn.classList.remove("opacity-50", "opacity-85", "bg-slate-900/85", "bg-slate-900/60", "border-slate-700", "border-slate-800");
+            btn.classList.add("bg-emerald-500/25", "border-emerald-400", "ring-2", "ring-emerald-400/50");
+          } else btn.classList.add("opacity-45");
+        });
+      } else if (data.type === "tf" && Array.isArray(data.correctAnswers)) {
+        data.correctAnswers.forEach((ansBool, idx) => {
+          const row = el.arenaAnswerContainer.querySelector(`[data-stmt-idx="${idx}"]`);
+          if (row) {
+            const tag = row.querySelector(".tf-reveal-tag");
+            if (tag) {
+              tag.textContent = ansBool ? "ĐA: Đúng" : "ĐA: Sai";
+              tag.className = ansBool
+                ? "tf-reveal-tag px-2 py-1 rounded text-[11px] font-black bg-emerald-500/25 text-emerald-300 border border-emerald-400/40"
+                : "tf-reveal-tag px-2 py-1 rounded text-[11px] font-black bg-rose-500/25 text-rose-300 border border-rose-400/40";
+            }
+          }
+        });
+      }
+
+      el.roundBanner.classList.remove("hidden", "bg-cyan-500/15", "border-cyan-400/40", "bg-rose-500/15", "border-rose-400/40", "bg-slate-800/80", "border-slate-600");
+      let ansSummary = data.type === "mcq"
+        ? `Đáp án ${LETTERS[data.correctAnswer]}`
+        : data.type === "tf"
+          ? `Đáp án: ${(data.correctAnswers || []).map(v => v ? "Đ" : "S").join(" – ")}`
+          : `Đáp án: ${data.displayAnswer}`;
+
+      if (data.winnerTeam === 1) {
+        el.hudP1State.textContent = `🏆 +1 (${formatSec(data.timeMs)})`;
+        el.roundBanner.classList.add("bg-cyan-500/15", "border-cyan-400/40");
+        el.bannerTitle.innerHTML = `<span class="text-cyan-300">⚡ ${escapeHtml(data.winnerName)}</span> ghi điểm sau <span class="font-mono text-white">${formatSec(data.timeMs)}</span>!`;
+      } else if (data.winnerTeam === 2) {
+        el.hudP2State.textContent = `🏆 +1 (${formatSec(data.timeMs)})`;
+        el.roundBanner.classList.add("bg-rose-500/15", "border-rose-400/40");
+        el.bannerTitle.innerHTML = `<span class="text-rose-300">⚡ ${escapeHtml(data.winnerName)}</span> ghi điểm sau <span class="font-mono text-white">${formatSec(data.timeMs)}</span>!`;
+      } else {
+        el.roundBanner.classList.add("bg-slate-800/80", "border-slate-600");
+        el.bannerTitle.innerHTML = `<span class="text-amber-300">⏱️ Không ai ghi điểm!</span> <strong>${ansSummary}</strong>.`;
+      }
+
+      el.bannerExplain.innerHTML = `<strong class="text-emerald-300">${ansSummary}:</strong> ${data.explain}`;
+      el.btnNextHost.classList.toggle("hidden", !isMeHost());
+      el.btnNextHost.textContent = data.index + 1 >= data.total ? "Xem kết quả ngay →" : "Bỏ qua →";
+      startExplainCountdown(data.nextInMs || 10000);
+    });
+
+    socket.on("team_match_finished", ({ matchRecord, room }) => {
+      stopTimer(); appState.room = room; switchScreen("intermission"); sfx.victory();
+      el.interSub.textContent = `KẾT QUẢ TRẬN ${matchRecord.matchNumber} / ${room.totalMatches}`;
+      if (matchRecord.winnerTeam === 1) el.interWinnerTitle.innerHTML = `<span class="text-cyan-300">${escapeHtml(matchRecord.winnerName)}</span> mang về +1 điểm cho <span class="text-cyan-200">${escapeHtml(room.teams[1].name)}</span>!`;
+      else if (matchRecord.winnerTeam === 2) el.interWinnerTitle.innerHTML = `<span class="text-rose-300">${escapeHtml(matchRecord.winnerName)}</span> mang về +1 điểm cho <span class="text-rose-200">${escapeHtml(room.teams[2].name)}</span>!`;
+      else el.interWinnerTitle.textContent = "Hai đại diện hoà nhau — không đội nào ghi điểm!";
+      el.interReason.textContent = matchRecord.reason;
+      el.interT1Name.textContent = room.teams[1].name;
+      el.interT2Name.textContent = room.teams[2].name;
+      el.interT1Wins.textContent = String(room.teams[1].wins);
+      el.interT2Wins.textContent = String(room.teams[2].wins);
+      el.btnNextPickPhase.classList.toggle("hidden", !isMeHost());
+      el.interWaitHost.classList.toggle("hidden", isMeHost());
+    });
+
+    socket.on("solo_finished", (data) => {
+      stopTimer(); appState.room = data.room; switchScreen("result"); sfx.victory();
+      el.resHeaderLabel.textContent = `KẾT QUẢ TRẬN ĐẤU SOLO (${data.history.length} CÂU)`;
+      const winnerObj = data.stats.find(s => s.team === data.winnerTeam);
+      if (data.winnerTeam === 0) { el.resTrophy.textContent = "🤝"; el.resWinnerTitle.textContent = "Hai Người Chơi Hoà Nhau!"; }
+      else { el.resTrophy.textContent = "🏆"; el.resWinnerTitle.innerHTML = `<span class="${data.winnerTeam === 1 ? "text-cyan-300" : "text-rose-300"}">${escapeHtml(winnerObj ? winnerObj.name : "")}</span> Chiến Thắng!`; }
+      el.resWinnerReason.textContent = data.reason;
+      el.resStatsGrid.innerHTML = "";
+      data.stats.forEach(s => {
+        const isP1 = s.team === 1;
+        const card = document.createElement("div");
+        card.className = isP1 ? "rounded-2xl p-4 bg-cyan-500/10 border border-cyan-400/30" : "rounded-2xl p-4 bg-rose-500/10 border border-rose-400/30";
+        card.innerHTML = `
+          <div class="flex items-center justify-between mb-3"><span class="font-extrabold ${isP1 ? "text-cyan-200" : "text-rose-200"}">${escapeHtml(s.name)}${s.id === appState.yourId ? " (Bạn)" : ""}</span><span class="text-2xl font-black ${isP1 ? "text-cyan-300" : "text-rose-300"}">${s.score} điểm</span></div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-900/70 rounded-xl p-2"><div class="text-[11px] text-slate-400">TB phản xạ</div><div class="font-mono font-bold text-sm text-white">${formatSec(s.avgMs)}</div></div>
+            <div class="bg-slate-900/70 rounded-xl p-2"><div class="text-[11px] text-slate-400">Nhanh nhất</div><div class="font-mono font-bold text-sm text-emerald-300">${formatSec(s.bestMs)}</div></div>
+            <div class="bg-slate-900/70 rounded-xl p-2"><div class="text-[11px] text-slate-400">Chính xác</div><div class="font-mono font-bold text-sm ${isP1 ? "text-cyan-300" : "text-rose-300"}">${s.accuracy}%</div></div>
+          </div>
+        `;
+        el.resStatsGrid.appendChild(card);
+      });
+      el.resTeamMatchesBox.classList.add("hidden");
+      el.btnRematchSolo.classList.toggle("hidden", !isMeHost());
+      el.btnBackRoomLobby.classList.toggle("hidden", !isMeHost());
+      renderReviewList(data.history);
+      if (typeof confetti === "function") confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
+    });
+
+    socket.on("team_grand_finished", ({ grandWinnerTeam, grandReason, lastDuelHistory, room }) => {
+      stopTimer(); appState.room = room; switchScreen("result"); sfx.victory();
+      el.resHeaderLabel.textContent = "KẾT QUẢ CHUNG CUỘC — ĐẤU ĐỘI";
+      if (grandWinnerTeam === 1) { el.resTrophy.textContent = "🏆"; el.resWinnerTitle.innerHTML = `<span class="text-cyan-300">${escapeHtml(room.teams[1].name)}</span> Vô Địch!`; }
+      else if (grandWinnerTeam === 2) { el.resTrophy.textContent = "🏆"; el.resWinnerTitle.innerHTML = `<span class="text-rose-300">${escapeHtml(room.teams[2].name)}</span> Vô Địch!`; }
+      else { el.resTrophy.textContent = "🤝"; el.resWinnerTitle.textContent = "Hai Đội Hoà Nhau Tuyệt Đối!"; }
+      el.resWinnerReason.textContent = grandReason;
+      el.resStatsGrid.innerHTML = `
+        <div class="rounded-2xl p-4 bg-cyan-500/15 border border-cyan-400/40 text-center"><div class="text-sm font-extrabold text-cyan-200 mb-1">${escapeHtml(room.teams[1].name)}</div><div class="text-4xl font-black text-white">${room.teams[1].wins} <span class="text-base font-bold text-cyan-300">trận thắng</span></div><div class="text-xs text-slate-300 mt-1">Tổng câu đúng: <strong>${room.teams[1].totalQuestionPoints}</strong></div></div>
+        <div class="rounded-2xl p-4 bg-rose-500/15 border border-rose-400/40 text-center"><div class="text-sm font-extrabold text-rose-200 mb-1">${escapeHtml(room.teams[2].name)}</div><div class="text-4xl font-black text-white">${room.teams[2].wins} <span class="text-base font-bold text-rose-300">trận thắng</span></div><div class="text-xs text-slate-300 mt-1">Tổng câu đúng: <strong>${room.teams[2].totalQuestionPoints}</strong></div></div>
+      `;
+      el.resTeamMatchesBox.classList.remove("hidden");
+      el.resTeamMatchesList.innerHTML = "";
+      room.matchHistory.forEach(m => {
+        const row = document.createElement("div");
+        row.className = "flex flex-wrap items-center justify-between gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm";
+        const winBadge = m.winnerTeam === 1 ? `<span class="px-2 py-0.5 rounded-md bg-cyan-500/20 text-cyan-300 font-bold">🏆 ${escapeHtml(m.p1Name)}</span>` : m.winnerTeam === 2 ? `<span class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 font-bold">🏆 ${escapeHtml(m.p2Name)}</span>` : `<span class="px-2 py-0.5 rounded-md bg-slate-700 text-slate-300 font-bold">Hoà</span>`;
+        row.innerHTML = `<span class="font-bold text-slate-400">Trận ${m.matchNumber}</span><span class="font-semibold text-white"><span class="text-cyan-300">${escapeHtml(m.p1Name)}</span> (${m.p1Score}) vs (${m.p2Score}) <span class="text-rose-300">${escapeHtml(m.p2Name)}</span></span>${winBadge}`;
+        el.resTeamMatchesList.appendChild(row);
+      });
+      el.btnRematchSolo.classList.add("hidden");
+      el.btnBackRoomLobby.classList.toggle("hidden", !isMeHost());
+      renderReviewList(lastDuelHistory);
+      if (typeof confetti === "function") confetti({ particleCount: 110, spread: 80, origin: { y: 0.6 } });
+    });
+
+    // ==================== UI LISTENERS ====================
+    el.btnStartMonopoly.addEventListener("click", startMonopolyGame);
+    el.btnMonoReplay.addEventListener("click", startMonopolyGame);
+    el.btnExitMonopoly.addEventListener("click", () => switchScreen("home"));
+    el.btnMonoWinHome.addEventListener("click", () => switchScreen("home"));
+    el.btnRollDice.addEventListener("click", rollMonoDice);
+    el.btnMonoContinue.addEventListener("click", () => {
+      el.monoModal.classList.add("hidden");
+      el.btnMonoContinue.textContent = "Tiếp tục đi tiếp →";
+      if (mono.hearts <= 0) {
+        startMonopolyGame();
+        return;
+      }
+      mono.moving = false;
+      el.btnRollDice.disabled = false;
+      el.monoCenterMsg.textContent = `Đang ở Ô ${mono.pos}/16. Bấm Tung Xúc Xắc để đi tiếp!`;
+    });
+    el.btnOpenHandbook.addEventListener("click", () => { renderHandbook(); el.handbookModal.classList.remove("hidden"); });
+    el.btnCloseHandbook.addEventListener("click", () => el.handbookModal.classList.add("hidden"));
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        appState.selectedCreateMode = btn.dataset.mode;
+        document.querySelectorAll(".mode-btn").forEach(b => {
+          const active = b.dataset.mode === appState.selectedCreateMode;
+          b.className = active
+            ? "mode-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border transition bg-cyan-500/20 border-cyan-400 text-white"
+            : "mode-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border transition bg-slate-800/80 border-slate-700 text-slate-300 hover:border-slate-500";
+        });
+      });
+    });
+
+    el.btnOpenChat.addEventListener("click", () => setChatOpen(!appState.chatOpen));
+    el.btnCloseChat.addEventListener("click", () => setChatOpen(false));
+    el.chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!appState.room) return;
+      const text = el.chatInput.value.trim();
+      if (!text) return;
+      socket.emit("send_chat", { roomCode: appState.room.code, text });
+      el.chatInput.value = "";
+    });
+    document.querySelectorAll(".quick-chat").forEach(btn => {
+      btn.addEventListener("click", () => { if (appState.room) socket.emit("send_chat", { roomCode: appState.room.code, text: btn.dataset.msg }); });
+    });
+
+    el.btnSound.addEventListener("click", () => {
+      soundEnabled = !soundEnabled;
+      el.soundIcon.textContent = soundEnabled ? "🔊" : "🔇";
+      el.soundLabel.textContent = soundEnabled ? "Âm thanh" : "Đã tắt";
+      if (soundEnabled) sfx.tick(false);
+    });
+
+    el.btnCreateRoom.addEventListener("click", () => {
+      ensureAudio();
+      const playerName = el.inputName.value.trim() || "Người chơi 1";
+      const topics = [...document.querySelectorAll(".create-topic-cb:checked")].map(c => c.value);
+      const questionTypes = [...document.querySelectorAll(".create-type-cb:checked")].map(c => c.value);
+      socket.emit("create_room", {
+        playerName,
+        topics: topics.length ? topics : ["p1","p2","p3"],
+        questionTypes: questionTypes.length ? questionTypes : ["mcq","tf","short"],
+        questionCount: Number(el.selectQuestionCount.value) || 10,
+        mode: appState.selectedCreateMode
+      });
+    });
+
+    el.btnJoinRoom.addEventListener("click", () => {
+      ensureAudio();
+      const code = el.inputRoomCode.value.trim().toUpperCase();
+      if (code.length < 4) { showToast("Hãy nhập mã phòng hợp lệ!"); return; }
+      socket.emit("join_room", {
+        roomCode: code,
+        playerName: el.inputName.value.trim() || "Người chơi",
+        preferSpectator: el.chkJoinAsSpectator.checked
+      });
+    });
+
+    function emitLobbySettings() {
+      if (!appState.room || !isMeHost()) return;
+      const topics = [...document.querySelectorAll(".lobby-topic-cb:checked")].map(c => c.value);
+      const questionTypes = [...document.querySelectorAll(".lobby-type-cb:checked")].map(c => c.value);
+      if (!topics.length || !questionTypes.length) {
+        showToast("Phải giữ ít nhất 1 chủ đề và 1 dạng câu hỏi!");
+        renderWaitingRoom(appState.room);
+        return;
+      }
+      socket.emit("update_settings", {
+        roomCode: appState.room.code,
+        topics,
+        questionTypes,
+        questionCount: Number(el.lobbyQuestionCount.value) || 10
+      });
+    }
+    document.querySelectorAll(".lobby-topic-cb, .lobby-type-cb").forEach(cb => cb.addEventListener("change", emitLobbySettings));
+    el.lobbyQuestionCount.addEventListener("change", emitLobbySettings);
+
+    el.btnCopyCode.addEventListener("click", () => { if (appState.room) navigator.clipboard.writeText(appState.room.code).then(() => showToast("Đã sao chép mã phòng: " + appState.room.code)); });
+    el.btnCopyLink.addEventListener("click", () => { if (appState.room) navigator.clipboard.writeText(`${window.location.origin}/?room=${appState.room.code}`).then(() => showToast("Đã sao chép link mời!")); });
+    el.btnJoinTeam1.addEventListener("click", () => { if (appState.room) socket.emit("set_role", { roomCode: appState.room.code, role: "player", targetTeam: 1 }); });
+    el.btnJoinTeam2.addEventListener("click", () => { if (appState.room) socket.emit("set_role", { roomCode: appState.room.code, role: "player", targetTeam: 2 }); });
+    el.btnBecomeSpectator.addEventListener("click", () => { if (appState.room) socket.emit("set_role", { roomCode: appState.room.code, role: "spectator" }); });
+    el.btnBecomePlayer.addEventListener("click", () => { if (appState.room) socket.emit("set_role", { roomCode: appState.room.code, role: "player" }); });
+    el.btnSaveTeam1Name.addEventListener("click", () => { if (appState.room) { socket.emit("rename_team", { roomCode: appState.room.code, teamNum: 1, newName: el.inputTeam1Name.value }); showToast("Đã lưu tên Đội 1!"); } });
+    el.btnSaveTeam2Name.addEventListener("click", () => { if (appState.room) { socket.emit("rename_team", { roomCode: appState.room.code, teamNum: 2, newName: el.inputTeam2Name.value }); showToast("Đã lưu tên Đội 2!"); } });
+    el.btnStartSession.addEventListener("click", () => { ensureAudio(); if (appState.room) socket.emit("start_session", { roomCode: appState.room.code }); });
+    el.btnNextHost.addEventListener("click", () => { if (appState.room) socket.emit("next_question", { roomCode: appState.room.code }); });
+    el.btnNextPickPhase.addEventListener("click", () => { if (appState.room) socket.emit("proceed_next_pick", { roomCode: appState.room.code }); });
+    el.btnRematchSolo.addEventListener("click", () => { ensureAudio(); if (appState.room) socket.emit("rematch_solo", { roomCode: appState.room.code }); });
+    el.btnBackRoomLobby.addEventListener("click", () => { if (appState.room) socket.emit("return_to_lobby", { roomCode: appState.room.code }); });
+    el.btnLeaveHome.addEventListener("click", () => { window.location.href = window.location.origin; });
+
+    // Keyboard shortcuts for MCQ in online arena
+    window.addEventListener("keydown", (e) => {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      if (!appState.roundActive || appState.locked || !isMeActiveFighter() || appState.currentQType !== "mcq" || e.repeat) return;
+      const map = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, KeyA: 0, KeyB: 1, KeyC: 2, KeyD: 3 };
+      if (e.code in map) { e.preventDefault(); submitOnlineAnswer({ choiceIdx: map[e.code] }); }
+    });
+
+    // Init
+    loadGameData();
+    const params = new URLSearchParams(window.location.search);
+    const inviteRoom = params.get("room");
+    if (inviteRoom) {
+      el.inputRoomCode.value = inviteRoom.toUpperCase().slice(0, 6);
+      showToast("Đã điền sẵn mã phòng " + el.inputRoomCode.value + " — nhập tên rồi bấm Vào phòng!");
+    }
+
+    // ==================== PWA INSTALL (iOS & ANDROID) ====================
+    let deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      el.androidInstallBox.classList.remove("hidden");
+    });
+
+    el.btnInstallApp.addEventListener("click", () => el.installModal.classList.remove("hidden"));
+    el.btnCloseInstall.addEventListener("click", () => el.installModal.classList.add("hidden"));
+    el.btnTriggerNativeInstall.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      el.androidInstallBox.classList.add("hidden");
+      el.installModal.classList.add("hidden");
+    });
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>

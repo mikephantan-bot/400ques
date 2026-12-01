@@ -1,0 +1,19 @@
+{
+  "name": "Polymer Arena — Hoá học 12",
+  "short_name": "Polymer 12",
+  "description": "Game học tập Hoá 12 (Nhựa RIC 1–7 & 3R): Cờ Tỉ Phú 1 người, Solo Online & Đấu Đội",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090d1a",
+  "theme_color": "#090d1a",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
